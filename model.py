@@ -26,6 +26,7 @@ A ``DataCollector`` records one row of statistics per tick so the front-end
 and the saved artifacts can plot the simulation history.
 """
 
+import random as _random
 from collections import deque
 
 import mesa
@@ -36,6 +37,20 @@ from mesa.time import RandomActivation
 # Imported here so the model can create the agents.
 # These classes are implemented in Task 2 (agents.py).
 from agents import LandfillAgent, SmartBinAgent, TruckAgent
+
+
+class RecyclingCenter:
+    """A recycling plant: a static facility (not an active agent).
+
+    The landfill forwards a share of every dumped load here, so the
+    dashboard can show how much waste is diverted from landfill.
+    """
+
+    def __init__(self, uid: int, pos: tuple[int, int]) -> None:
+        self.uid = uid
+        self.pos = pos          # bottom-left lot of the 2x2 footprint
+        self.size = 2
+        self.processed = 0
 
 
 class WasteManagementModel(mesa.Model):
@@ -111,16 +126,40 @@ class WasteManagementModel(mesa.Model):
         self.step_count = 0
         self.waste_collected = 0   # waste picked up from bins
         self.waste_dumped = 0      # waste delivered to the landfill
+        self.waste_recycled = 0    # share of dumped waste diverted to recycling
+        self.contracts_awarded = 0 # Contract Net Protocol awards so far
+        self.recycle_rate = 0.35   # fraction of each load that is recycled
 
         # Human-readable events produced during the current tick. run.py
         # prints (and then discards) them; keeping logging out of the agents
         # makes the simulation usable with or without a console.
         self.messages: list[str] = []
 
+        # Structured Contract Net events of the current tick (for the UI).
+        # Each item is a dict: {"type": "cfp"|"bid"|"award", ...}
+        self.cnp_events: list[dict] = []
+
+        # Richer structured events of the current tick for the web API
+        # ("cfp" with all bids, "collect", "queue", "dump").
+        self.events: list[dict] = []
+        # Tagged log lines {tick, tag, text} of the current tick (API/UI).
+        self.log_entries: list[dict] = []
+        self.last_auction: dict | None = None
+        self._stepping = False
+
+        # Static city scenery: buildings and recycling plants. A private RNG
+        # is used so the scenery never disturbs the simulation's random
+        # stream (same seed -> same agent behaviour as before).
+        self._scenery_rng = _random.Random(seed if seed is not None else 0)
+        self.recycling_centers: list[RecyclingCenter] = []
+        self.buildings: list[dict] = []
+
         # ------------------------------------------------------------------
         # 4. Populate the world
         # ------------------------------------------------------------------
         self._place_landfill()
+        self._place_recycling_centers()
+        self._build_city_blocks()
         self._place_bins(n_bins)
 
         # Smallest amount of waste that can make a bin request a truck.
@@ -152,6 +191,8 @@ class WasteManagementModel(mesa.Model):
                 ),
                 "LandfillQueue": lambda m: m.landfill.queue_length,
                 "Served": lambda m: m.landfill.processed_trucks,
+                "Recycled": lambda m: m.waste_recycled,
+                "Contracts": lambda m: m.contracts_awarded,
             }
         )
         # Record the initial state as well (step 0).
@@ -170,18 +211,18 @@ class WasteManagementModel(mesa.Model):
         x, y = pos
         return x in self.road_x and y in self.road_y
 
-    def next_road_step(
+    def find_road_path(
         self, start: tuple[int, int], goal: tuple[int, int]
-    ) -> tuple[int, int]:
-        """Return the next cell on a shortest road path from start to goal.
+    ) -> list[tuple[int, int]]:
+        """Shortest road path from ``start`` to ``goal`` (cells after start).
 
         A breadth-first search over the road cells keeps trucks on the
-        streets (they cannot cut through city blocks). The grid is tiny
-        (hundreds of cells), so recomputing this every tick is cheap and
-        avoids storing stale paths when a truck switches target.
+        streets (they cannot cut through city blocks). Neighbours are
+        shuffled so equal-length routes vary between trucks/runs. Returns
+        an empty list when start == goal or no path exists.
         """
-        if start == goal or goal is None:
-            return start
+        if goal is None or start == goal:
+            return []
 
         frontier: deque[tuple[int, int]] = deque([start])
         came_from: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
@@ -189,22 +230,17 @@ class WasteManagementModel(mesa.Model):
         while frontier:
             current = frontier.popleft()
             if current == goal:
-                # Walk backwards to the cell right after ``start``.
+                path = []
                 step = current
-                while came_from[step] is not None and came_from[step] != start:
+                while step != start:
+                    path.append(step)
                     step = came_from[step]
-                return step
+                path.reverse()
+                return path
 
             cx, cy = current
-            neighbours = [
-                (cx + 1, cy),
-                (cx - 1, cy),
-                (cx, cy + 1),
-                (cx, cy - 1),
-            ]
-            # Shuffle so equal-length routes vary between trucks/runs.
+            neighbours = [(cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)]
             self.random.shuffle(neighbours)
-
             for nxt in neighbours:
                 nx, ny = nxt
                 if (
@@ -215,9 +251,14 @@ class WasteManagementModel(mesa.Model):
                 ):
                     came_from[nxt] = current
                     frontier.append(nxt)
+        return []
 
-        # No road path found (should not happen in a normal map).
-        return start
+    def next_road_step(
+        self, start: tuple[int, int], goal: tuple[int, int]
+    ) -> tuple[int, int]:
+        """Return the next cell on a shortest road path from start to goal."""
+        path = self.find_road_path(start, goal)
+        return path[0] if path else start
 
     # ----------------------------------------------------------------------
     # Placement helpers
@@ -247,6 +288,40 @@ class WasteManagementModel(mesa.Model):
 
         self.landfill = landfill
 
+    def _place_recycling_centers(self) -> None:
+        """Put two 2x2 recycling plants in opposite corner city blocks."""
+        xs = sorted(self.road_x)
+        ys = sorted(self.road_y)
+        for pos in [(xs[0] + 2, ys[-1] + 2), (xs[-1] + 2, ys[0] + 2)]:
+            if pos[0] + 1 < self.width and pos[1] + 1 < self.height:
+                self.recycling_centers.append(RecyclingCenter(len(self.recycling_centers) + 1, pos))
+
+    def _build_city_blocks(self) -> None:
+        """Fill every city block (area between roads) with buildings."""
+        rng = self._scenery_rng
+        kinds = ["house", "house", "apartment", "office", "shop", "park"]
+        xs = sorted(self.road_x) + [self.width]
+        ys = sorted(self.road_y) + [self.height]
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                x0, x1 = xs[i] + 1, xs[i + 1] - 1
+                y0, y1 = ys[j] + 1, ys[j + 1] - 1
+                if x1 < x0 or y1 < y0:
+                    continue
+                # split the block into 1x1 / 2x1 lots
+                for x in range(x0, x1 + 1):
+                    for y in range(y0, y1 + 1):
+                        if any(
+                            c.pos[0] <= x < c.pos[0] + c.size
+                            and c.pos[1] <= y < c.pos[1] + c.size
+                            for c in self.recycling_centers
+                        ):
+                            continue
+                        self.buildings.append(
+                            {"x": x, "y": y, "kind": rng.choice(kinds),
+                             "h": rng.randint(1, 3), "tone": rng.random()}
+                        )
+
     def _place_bins(self, n_bins: int) -> None:
         """Scatter ``n_bins`` smart bins on random empty road cells."""
         for _ in range(n_bins):
@@ -266,9 +341,50 @@ class WasteManagementModel(mesa.Model):
     # ----------------------------------------------------------------------
     # Logging helper
     # ----------------------------------------------------------------------
-    def log(self, message: str) -> None:
-        """Record one event for the current tick (printed by run.py)."""
-        self.messages.append(message)
+    @property
+    def current_tick(self) -> int:
+        """Number of the tick being executed (or last executed)."""
+        return self._steps + 1 if self._stepping else self._steps
+
+    def log(self, message: str, tag: str | None = None, plain: bool = True) -> None:
+        """Record one event for the current tick.
+
+        ``message`` is printed by run.py when ``plain`` is true. When a
+        ``tag`` is given the line is also kept as a structured entry
+        (``log_entries``) which the web front-end shows in its event log.
+        """
+        if plain:
+            self.messages.append(message)
+        if tag:
+            self.log_entries.append(
+                {"tick": self.current_tick, "tag": tag, "text": message})
+
+    # ----------------------------------------------------------------------
+    # Rendering snapshot
+    # ----------------------------------------------------------------------
+    def snapshot(self) -> dict:
+        """Plain-dict view of the world, handy for any front-end."""
+        return {
+            "step": self.step_count,
+            "bins": [
+                {"id": b.unique_id, "pos": b.pos, "level": b.waste_level,
+                 "capacity": b.capacity, "full": b.is_full,
+                 "truck": b.assigned_truck.unique_id if b.assigned_truck else None}
+                for b in self.bins
+            ],
+            "trucks": [
+                {"id": t.unique_id, "pos": t.pos, "state": t.state,
+                 "load": t.load, "capacity": t.capacity,
+                 "target": t.target_bin.unique_id if t.target_bin else None}
+                for t in self.trucks
+            ],
+            "landfill": {"pos": self.landfill.pos, "queue": self.landfill.queue_length,
+                         "served": self.landfill.processed_trucks},
+            "recycling": [{"pos": r.pos, "processed": r.processed}
+                          for r in self.recycling_centers],
+            "stats": {"collected": self.waste_collected, "dumped": self.waste_dumped,
+                      "recycled": self.waste_recycled, "contracts": self.contracts_awarded},
+        }
 
     # ----------------------------------------------------------------------
     # Simulation step
@@ -282,8 +398,15 @@ class WasteManagementModel(mesa.Model):
         ``step_count`` is synchronised after the schedule has run.
         """
         self.messages.clear()   # only keep the events of the current tick
+        self.cnp_events.clear()
+        self.events.clear()
+        self.log_entries.clear()
 
-        self.schedule.step()
+        self._stepping = True
+        try:
+            self.schedule.step()
+        finally:
+            self._stepping = False
 
         # Keep our human-friendly counter in sync with Mesa's internal one.
         self.step_count = self._steps

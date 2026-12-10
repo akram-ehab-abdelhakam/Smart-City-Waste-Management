@@ -53,6 +53,8 @@ class SmartBinAgent(mesa.Agent):
         Fraction of ``capacity`` that triggers a Call for Proposal (0.8 = 80%).
     generation_rate : int
         Waste units added to the bin on every tick (citizens throwing rubbish).
+    initial_fill : tuple[float, float]
+        Range (fraction of capacity) of the random starting fill level.
     """
 
     def __init__(
@@ -62,18 +64,23 @@ class SmartBinAgent(mesa.Agent):
         capacity: int = 100,
         threshold: float = 0.8,
         generation_rate: int = 2,
+        initial_fill: tuple[float, float] = (0.35, 0.75),
     ) -> None:
         super().__init__(unique_id, model)
 
         # --- Physical properties -----------------------------------------
         self.capacity = capacity
-        self.waste_level = self.model.random.randint(0, int(capacity * 0.6))
+        # Bins start part-way full so the first Contract Net auctions happen
+        # within a few ticks instead of after a long, quiet warm-up.
+        low, high = initial_fill
+        self.waste_level = self.model.random.randint(int(capacity * low), int(capacity * high))
         self.generation_rate = generation_rate
 
         # --- Contract Net Protocol state ---------------------------------
         self.threshold = threshold
         self.task_open = False        # True while a CFP is awaiting bids
         self.assigned_truck: Optional["TruckAgent"] = None
+        self.nobid = 0                # consecutive CFP rounds without any bid
 
     @property
     def fill_ratio(self) -> float:
@@ -109,16 +116,53 @@ class SmartBinAgent(mesa.Agent):
 
         # Collect bids. ``None`` means "this truck declines the job".
         bids: dict["TruckAgent", float] = {}
+        bid_rows: list[dict] = []
+        declined: list[dict] = []
+        self.model.cnp_events.append({"type": "cfp", "bin": self.unique_id})
         for truck in self.model.trucks:
             cost = truck.propose(self)
             if cost is not None:
                 bids[truck] = cost
+                dist, pen = truck.last_bid_parts
+                bid_rows.append({"truck": truck.unique_id, "cost": cost,
+                                 "dist": dist, "pen": pen})
+                self.model.cnp_events.append(
+                    {"type": "bid", "bin": self.unique_id,
+                     "truck": truck.unique_id, "cost": cost}
+                )
+            else:
+                declined.append({
+                    "truck": truck.unique_id,
+                    "reason": "busy" if truck.is_busy else "no room",
+                })
 
+        level_at_call = self.waste_level
         winner = self.accept_proposal(bids)
+
+        # Structured record for the API / web front-end.
+        self.model.events.append({
+            "type": "cfp", "bin": self.unique_id, "level": level_at_call,
+            "bids": bid_rows, "declined": declined,
+            "winner": winner.unique_id if winner else None,
+            "retry": 0 if winner else self.nobid + 1,
+        })
         if winner is None:
             # Nobody could help right now (all trucks busy/too full).
             # Re-open the opportunity on the next tick.
             self.task_open = False
+            self.nobid += 1
+            if self.nobid == 1:
+                self.model.log(
+                    f"Bin {self.unique_id} full ({level_at_call}/{self.capacity}) "
+                    f"but no truck can bid", tag="WARN")
+        else:
+            self.nobid = 0
+        if winner is not None or self.nobid == 1 or self.nobid % 8 == 0:
+            self.model.last_auction = {
+                "tick": self.model.current_tick, "bin": self.unique_id,
+                "level": level_at_call, "bids": bid_rows, "declined": declined,
+                "winner": winner.unique_id if winner else None,
+            }
 
     def accept_proposal(self, bids: dict["TruckAgent", float]) -> Optional["TruckAgent"]:
         """Award the task to the truck with the lowest bid (lowest cost).
@@ -136,11 +180,23 @@ class SmartBinAgent(mesa.Agent):
 
         # Tell the winner it has the job (direct method call = message).
         winner.receive_accept_proposal(self)
+        self.model.contracts_awarded += 1
+        self.model.cnp_events.append(
+            {"type": "award", "bin": self.unique_id,
+             "truck": winner.unique_id, "cost": winning_cost}
+        )
 
+        n_trucks = len(self.model.trucks)
+        self.model.log(
+            f"Bin {self.unique_id} full ({self.waste_level}/{self.capacity}) "
+            f"sent CFP to {n_trucks} trucks", tag="CFP", plain=False)
+        self.model.log(
+            f"{len(bids)} bid{'s' if len(bids) != 1 else ''}, "
+            f"{n_trucks - len(bids)} declined", tag="BID", plain=False)
         self.model.log(
             f"Bin {self.unique_id} is full ({self.waste_level}/{self.capacity}) "
-            f"-> Truck {winner.unique_id} won the bid (cost {winning_cost:.1f})"
-        )
+            f"-> Truck {winner.unique_id} won the bid (cost {winning_cost:.1f})",
+            tag="AWARD")
         return winner
 
 
@@ -182,6 +238,9 @@ class TruckAgent(mesa.Agent):
         self.state = self.IDLE
         self.target_bin: Optional["SmartBinAgent"] = None
         self.last_bid = 0             # most recent bid sent (for logging)
+        self.last_bid_parts = (0, 0.0)  # (distance, load penalty) of that bid
+        self.route: list[tuple[int, int]] = []   # cached road path (cells ahead)
+        self.route_goal: Optional[tuple[int, int]] = None
 
     # ------------------------------------------------------------------
     # Convenience properties used by the bidding and movement logic
@@ -236,6 +295,7 @@ class TruckAgent(mesa.Agent):
         load_penalty = (self.load / self.capacity) * max_dimension
 
         self.last_bid = round(distance + load_penalty, 2)
+        self.last_bid_parts = (distance, round(load_penalty, 1))
         return self.last_bid
 
     def receive_accept_proposal(self, bin_agent: "SmartBinAgent") -> None:
@@ -260,24 +320,25 @@ class TruckAgent(mesa.Agent):
     # Movement helpers
     # ------------------------------------------------------------------
     def _move_towards(self, target_pos: tuple[int, int]) -> None:
-        """Move a single cell closer to ``target_pos`` (Manhattan style).
+        """Move one cell along a shortest *road* path towards ``target_pos``.
 
-        One axis is corrected per tick: first X, then Y. This is enough for
-        this simulation and guarantees the truck never overshoots the target.
+        The path is planned once with the model's breadth-first search
+        (``find_road_path``) and cached, so trucks keep to the streets (they
+        never cut through city blocks) and the front-end can draw the whole
+        planned route. It is re-planned only when the destination changes.
         """
-        x, y = self.pos
-        target_x, target_y = target_pos
-
-        new_x, new_y = x, y
-        if x != target_x:
-            new_x += 1 if target_x > x else -1
-        elif y != target_y:
-            new_y += 1 if target_y > y else -1
-
-        if (new_x, new_y) != (x, y):
+        if self.route_goal != target_pos or not self.route:
+            self.route = self.model.find_road_path(self.pos, target_pos)
+            self.route_goal = target_pos
+        if self.route:
+            next_pos = self.route.pop(0)
             # MultiGrid.move_agent removes the truck from its old cell and
             # places it on the new one; the bin can share the cell.
-            self.model.grid.move_agent(self, (new_x, new_y))
+            self.model.grid.move_agent(self, next_pos)
+
+    def _clear_route(self) -> None:
+        self.route = []
+        self.route_goal = None
 
     def _service_bin(self) -> None:
         """Drive to the assigned bin and empty it on arrival."""
@@ -302,17 +363,20 @@ class TruckAgent(mesa.Agent):
         bin_agent.assigned_truck = None
         bin_agent.task_open = False
         self.target_bin = None
+        self._clear_route()
 
         self.model.log(
             f"Truck {self.unique_id} collecting at Bin {bin_agent.unique_id}: "
-            f"+{collected} waste ({self.load}/{self.capacity})"
+            f"+{collected} waste ({self.load}/{self.capacity})", tag="LOAD"
         )
+        self.model.events.append({"type": "collect", "truck": self.unique_id,
+                                  "bin": bin_agent.unique_id, "amount": collected})
 
         if self.needs_dump:
             self.state = self.TO_LANDFILL
             self.model.log(
                 f"Truck {self.unique_id} is FULL ({self.load}/{self.capacity}) "
-                f"-> heading to the landfill"
+                f"-> heading to the landfill", tag="FULL"
             )
         else:
             self.state = self.IDLE
@@ -335,10 +399,13 @@ class TruckAgent(mesa.Agent):
         # Arrived: request permission to dump (the "social law").
         landfill.enqueue(self)
         self.state = self.QUEUED
+        self._clear_route()
         self.model.log(
             f"Truck {self.unique_id} requests to dump at Landfill "
-            f"{landfill.unique_id} (queue position {landfill.queue_length})"
+            f"{landfill.unique_id} (queue position {landfill.queue_length})",
+            tag="QUEUE"
         )
+        self.model.events.append({"type": "queue", "truck": self.unique_id})
 
 
 class LandfillAgent(mesa.Agent):
@@ -397,7 +464,28 @@ class LandfillAgent(mesa.Agent):
         self.total_waste_received += dumped
         self.model.waste_dumped += dumped
 
+        # Divert a share of the load to the nearest recycling plant.
+        recycled = int(dumped * self.model.recycle_rate)
+        centers = self.model.recycling_centers
+        plant = None
+        if recycled and centers:
+            plant = min(
+                centers,
+                key=lambda c: (manhattan_distance(c.pos, self.pos), c.processed),
+            )
+            plant.processed += recycled
+            self.model.waste_recycled += recycled
+
         self.model.log(
             f"Landfill {self.unique_id} served Truck {truck.unique_id}: "
-            f"dumped {dumped} waste (queue left: {self.queue_length})"
+            f"dumped {dumped} waste (queue left: {self.queue_length})",
+            tag="DUMP"
         )
+        if plant is not None:
+            self.model.log(
+                f"{recycled} units diverted to Recycling Plant {plant.uid}",
+                tag="RECYC")
+        self.model.events.append({
+            "type": "dump", "truck": truck.unique_id, "amount": dumped,
+            "recycled": recycled if plant is not None else 0,
+            "plant": plant.uid if plant is not None else None})

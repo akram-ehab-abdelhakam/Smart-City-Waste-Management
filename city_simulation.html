@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart City Waste Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Control-room look: one dark world, teal for recycling/primary action,
+   semantic colours for bin pressure and truck states.
+   Layout: top control bar, square city map left, scrolling dashboard right. */
+:root{
+  --bg:#080f1b; --bar:#0b1424; --panel:#0f192b; --panel2:#132038; --line:#1c2a44;
+  --ink:#e7eef9; --mute:#8497b6; --dim:#5b6d8b;
+  --accent:#2dd4b4; --accent-ink:#04201b;
+  --blue:#4aa3ff; --amber:#ffb23e; --red:#ff5d6c; --violet:#a98bff; --grey:#8a96ad; --green:#3ddc97;
+  --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body)}
+button,input{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+
+/* ---------- top bar ---------- */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 18px;background:var(--bar);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;margin-right:6px}
+.brand svg{flex:none}
+.brand h1{margin:0;font:600 24px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.brand p{margin:3px 0 0;font-size:11.5px;color:var(--mute);letter-spacing:.02em}
+.group{display:flex;align-items:center;gap:8px}
+.lbl{font:500 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:500;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:#192a47;border-color:#2b3f63}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600;min-width:112px;justify-content:center}
+.btn.primary:hover{background:#4fe3c6}
+.btn svg{width:14px;height:14px;fill:currentColor}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.seg button{height:32px;min-width:42px;padding:0 9px;border:0;background:transparent;cursor:pointer;font:500 12.5px var(--mono);color:var(--mute)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.slider{display:flex;align-items:center;gap:9px}
+.slider input[type=range]{width:96px;accent-color:var(--accent)}
+.slider output{font:500 13px var(--mono);min-width:22px;text-align:right}
+.toggle{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12.5px;cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.conn{display:flex;align-items:center;gap:8px;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);margin-left:auto}
+.conn+.status{margin-left:0}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.conn.ok i{background:var(--accent)}.conn.bad i{background:var(--red)}
+.offline{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(6,12,22,.78);backdrop-filter:blur(3px);font:400 13px/1.6 var(--mono);color:var(--ink);z-index:5}
+.offline b{display:block;font:600 20px var(--display);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.offline span{display:block;max-width:360px;color:var(--mute)}
+.offline code{color:var(--accent)}
+.status{margin-left:auto;display:flex;align-items:center;gap:8px;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.status.run i{background:var(--green);box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:ping 1.6s infinite}
+.status.pause i{background:var(--amber)}
+@keyframes ping{70%{box-shadow:0 0 0 8px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+
+/* ---------- main ---------- */
+main{display:grid;grid-template-columns:minmax(0,1fr) 450px;min-height:0}
+#stage{position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:14px;background:
+  radial-gradient(1200px 700px at 30% 20%,#0f1c33 0,transparent 70%),var(--bg)}
+.map{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.5)}
+#city{display:block;cursor:crosshair}
+.hud{position:absolute;right:12px;top:12px;display:flex;gap:16px;align-items:flex-end;pointer-events:none;padding:7px 13px 6px;border-radius:10px;background:rgba(8,15,27,.82);border:1px solid #22345a;backdrop-filter:blur(4px)}
+.hud b{display:block;font:600 26px/1 var(--display);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.hud span{font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.tip{position:absolute;z-index:3;pointer-events:none;min-width:150px;max-width:230px;padding:9px 11px;border-radius:9px;background:rgba(9,16,30,.94);border:1px solid #2a3c5e;font-size:12px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none}
+.tip h4{margin:0 0 3px;font:600 15px var(--display);letter-spacing:.05em;text-transform:uppercase}
+.tip div{display:flex;justify-content:space-between;gap:14px;color:var(--mute)}
+.tip div b{color:var(--ink);font:500 12px var(--mono)}
+
+aside{min-height:0;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:#2a3c5e transparent}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+.card h2{margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;font:600 13px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.card h2 small{font:400 11px var(--mono);letter-spacing:.02em;text-transform:none;color:var(--dim)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 11px 10px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--accent))}
+.kpi .k{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.kpi .v{font:600 30px/1.1 var(--display);letter-spacing:.01em;font-variant-numeric:tabular-nums;margin-top:3px}
+.kpi .s{font:400 11px var(--mono);color:var(--dim);white-space:nowrap}
+
+.fleet{display:flex;flex-direction:column;gap:7px}
+.truck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:9px;background:#0e1a2e;border:1px solid #1a2a47}
+.truck .dot{width:11px;height:11px;border-radius:3px;background:var(--c)}
+.truck .nm{font:600 14px var(--display);letter-spacing:.06em;text-transform:uppercase}
+.truck .nm em{font:400 11px var(--mono);font-style:normal;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:8px}
+.chip{font:500 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);white-space:nowrap}
+.meter{grid-column:1/-1;height:6px;border-radius:3px;background:#0a1322;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:3px;background:var(--c,var(--accent));transition:width .35s ease,background .35s}
+.binsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:7px}
+.bn{padding:6px 6px 7px;border-radius:8px;background:#0e1a2e;border:1px solid #1a2a47;text-align:center;font:500 10.5px var(--mono);color:var(--mute)}
+.bn b{display:block;color:var(--ink);font-weight:600;font-size:12px}
+.bn .m{height:5px;margin-top:5px;border-radius:3px;background:#0a1322;overflow:hidden}
+.bn .m i{display:block;height:100%;width:0;background:var(--c);transition:width .35s,background .35s}
+.bn.full{border-color:color-mix(in srgb,var(--red) 55%,transparent);box-shadow:inset 0 0 12px rgba(255,93,108,.15)}
+.auction .head{font:500 12px var(--mono);color:var(--mute);margin-bottom:8px}
+.auction .head b{color:var(--ink)}
+.bid{display:grid;grid-template-columns:84px 1fr 96px;gap:8px;align-items:center;padding:4px 0;font:500 12px var(--mono);color:var(--mute)}
+.bid .bar{height:8px;border-radius:4px;background:#0a1322;overflow:hidden}
+.bid .bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.bid.win{color:var(--ink)}
+.bid.win .bar i{background:var(--green)}
+.bid.win span:first-child::after{content:" ✓";color:var(--green)}
+.bid.no{opacity:.55}
+.bid span:last-child{text-align:right}
+.note{font:400 11px/1.5 var(--mono);color:var(--dim);margin-top:8px}
+canvas.chart{width:100%;height:150px;display:block}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font:400 11.5px var(--mono);color:var(--mute)}
+.leg span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:middle}
+.log{height:236px;overflow:auto;font:400 12px/1.5 var(--mono);scrollbar-width:thin;scrollbar-color:#2a3c5e transparent}
+.log div{display:grid;grid-template-columns:38px 52px 1fr;gap:6px;padding:2px 0;border-bottom:1px dashed #172540;color:#b9c6dc}
+.log div.new{animation:flash .9s ease-out}
+@keyframes flash{from{background:rgba(45,212,180,.18)}to{background:transparent}}
+.log .t{color:var(--dim)}
+.log .g{font-weight:600;letter-spacing:.04em;color:var(--c)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.legend i.sq{border-radius:3px}
+.foot{font:400 11px/1.55 var(--mono);color:var(--dim);padding:2px 2px 8px}
+
+@media (max-width:1000px){
+  html,body{height:auto;min-height:100%}
+  .app{height:auto;min-height:100%;display:block}
+  main{display:block}
+  #stage{aspect-ratio:1/1;padding:10px}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .status{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.status.run i{animation:none}.log div.new{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#12304a" stroke="#2dd4b4" stroke-opacity=".5"/><path d="M9 21h12v-7H9zM21 16h4l3 3v2h-7z" fill="#2dd4b4"/><circle cx="12.5" cy="23" r="2.2" fill="#0b1424" stroke="#2dd4b4" stroke-width="1.5"/><circle cx="24" cy="23" r="2.2" fill="#0b1424" stroke="#2dd4b4" stroke-width="1.5"/></svg>
+      <div><h1>Smart City Waste Control</h1><p>Multi-agent simulation · Contract Net Protocol</p></div>
+    </div>
+    <div class="group">
+      <button class="btn primary" id="btnPlay" type="button"></button>
+      <button class="btn" id="btnStep" type="button" title="Advance one tick (S)"><svg viewBox="0 0 14 14"><path d="M2 2l7 5-7 5zM10 2h2v10h-2z"/></svg>Step</button>
+      <button class="btn" id="btnReset" type="button" title="Rebuild the city with the same seed (R)"><svg viewBox="0 0 14 14"><path d="M7 1.5a5.5 5.5 0 1 0 5.2 7.3h-1.6A4 4 0 1 1 7 3v2.3l3.5-3L7 -.8z" transform="translate(0 .8)"/></svg>Reset</button>
+    </div>
+    <div class="group"><span class="lbl">Speed</span>
+      <div class="seg" id="speedSeg" role="group" aria-label="Simulation speed">
+        <button type="button" data-s="0.5" aria-pressed="false">0.5×</button><button type="button" data-s="1" aria-pressed="false">1×</button><button type="button" data-s="2" aria-pressed="true">2×</button><button type="button" data-s="4" aria-pressed="false">4×</button><button type="button" data-s="8" aria-pressed="false">8×</button>
+      </div>
+    </div>
+    <div class="slider"><label class="lbl" for="rngBins">Bins</label><input id="rngBins" type="range" min="1" max="20" value="10"><output id="outBins">10</output></div>
+    <div class="slider"><label class="lbl" for="rngTrucks">Trucks</label><input id="rngTrucks" type="range" min="1" max="10" value="4"><output id="outTrucks">4</output></div>
+    <button class="btn" id="btnSeed" type="button" title="Generate a different random city">New city</button>
+    <label class="toggle"><input id="chkRoutes" type="checkbox" checked>Routes</label>
+    <label class="toggle"><input id="chkCNP" type="checkbox" checked>Bids</label>
+    <div class="conn bad" id="conn"><i></i><span id="connTxt">Connecting…</span></div>
+    <div class="status pause" id="status"><i></i><span id="statusTxt">Ready</span></div>
+  </header>
+  <main>
+    <section id="stage" aria-label="City map">
+      <div class="map" id="map">
+        <canvas id="city"></canvas>
+        <div class="hud"><div><b id="hudTick">0</b><span>Tick</span></div><div><b id="hudSpeed">2×</b><span>Speed</span></div></div>
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+    <aside>
+      <div class="kpis" id="kpis"></div>
+      <section class="card auction"><h2>Latest auction <small id="aucMeta">waiting for a full bin</small></h2><div id="auction"></div><div class="note">Bid = Manhattan distance + load penalty. Lowest bid wins the contract.</div></section>
+      <section class="card"><h2>Fleet <small id="fleetMeta"></small></h2><div class="fleet" id="fleet"></div></section>
+      <section class="card"><h2>Smart bins <small>fill level</small></h2><div class="binsgrid" id="binsGrid"></div></section>
+      <section class="card"><h2>Waste flow <small>cumulative units</small></h2><canvas class="chart" id="chartFlow"></canvas><div class="leg"><span style="--c:var(--amber)">Collected</span><span style="--c:var(--violet)">Landfilled</span><span style="--c:var(--accent)">Recycled</span></div></section>
+      <section class="card"><h2>Network load <small>% of capacity</small></h2><canvas class="chart" id="chartLoad"></canvas><div class="leg"><span style="--c:var(--blue)">Avg bin fill</span><span style="--c:var(--red)">Full bins (%)</span><span style="--c:var(--violet)">Fleet load</span></div></section>
+      <section class="card"><h2>Agent messages <small>newest first</small></h2><div class="log" id="log" aria-live="off"></div></section>
+      <section class="card"><h2>Legend</h2><div class="legend" id="legend"></div></section>
+      <div class="foot">Every number here is streamed live from the Python Mesa model (server.py, model.py, agents.py): proactive bins raise a CFP at 80 %, trucks bid distance + load, the landfill serves one truck per tick (FIFO). Shortcuts: Space play/pause, S step, R reset, +/− speed.</div>
+    </aside>
+  </main>
+</div>
+<script>
+(() => {
+'use strict';
+/* =====================================================================
+   1. LIVE BACKEND CLIENT
+   The simulation itself runs in Python (Mesa: model.py + agents.py) behind
+   server.py. This page only draws what the API sends: positions, bin
+   levels, Contract Net auctions, statistics and log lines. There is no
+   simulation logic in the browser any more.
+   ===================================================================== */
+const W = 20, H = 20, SPACING = 5;
+const TICK_MS = 650;                       // wall-clock length of one tick at 1x (same value as server.py)
+
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+const ST = { IDLE:'idle', TO_BIN:'to_bin', TO_LANDFILL:'to_landfill', QUEUED:'queued' };
+
+/* ---------- where is the API? ---------- */
+const qsApi = new URLSearchParams(location.search).get('api');
+const API = (qsApi ? qsApi : location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '').replace(/\/$/, '');
+
+/* =====================================================================
+   RemoteSim: the same object model the renderer always used (bins,
+   trucks, landfill, plants, events ...), but filled from API payloads.
+   Objects are updated in place so view state (animation, display values)
+   survives from tick to tick.
+   ===================================================================== */
+class RemoteSim {
+  constructor(city, state, history){
+    this.city = city;
+    this.roadX = city.roadX.slice(); this.roadY = city.roadY.slice();
+    this.buildings = city.buildings;
+    this.plants = city.plants.map(p => ({ id:p.id, pos:p.pos.slice(), size:p.size, processed:0, flash:-9 }));
+    this.landfill = { kind:'landfill', id:city.landfillId, pos:state.landfill.pos.slice(), queue:[], served:0, received:0 };
+    this.bins = state.bins.map(b => ({ kind:'bin', id:b.id, pos:b.pos.slice(), level:b.level, cap:b.cap, threshold:b.threshold, assigned:null }));
+    this.trucks = state.trucks.map(t => ({ kind:'truck', id:t.id, pos:t.pos.slice(), prev:t.pos.slice(), state:t.state, load:t.load, cap:t.cap, target:null, lastBid:0, route:[] }));
+    this.stats = { collected:0, dumped:0, recycled:0, contracts:0 };
+    this.events = []; this.log = []; this.lastAuction = null;
+    this.history = history.slice();
+    this.tick = state.tick;
+    this.applyState(state, false);
+  }
+  binFull(b){ return b.level / b.cap >= b.threshold; }
+  bin(id){ return this.bins.find(b => b.id === id) || null; }
+  truck(id){ return this.trucks.find(t => t.id === id) || null; }
+  plant(id){ return this.plants.find(p => p.id === id) || null; }
+
+  /* copy a state document from the API into the live objects */
+  applyState(s, animate, a = 1){
+    this.tick = s.tick;
+    for (const d of s.bins){ const b = this.bin(d.id); if (!b) continue; b.level = d.level; b.cap = d.cap; b.threshold = d.threshold; b.assigned = d.assigned == null ? null : this.truck(d.assigned); }
+    for (const d of s.trucks){
+      const t = this.truck(d.id); if (!t) continue;
+      // continuous motion: start from where the truck is drawn right now
+      t.prev = animate ? [t.prev[0] + (t.pos[0] - t.prev[0]) * a, t.prev[1] + (t.pos[1] - t.prev[1]) * a] : d.pos.slice();
+      t.pos = d.pos.slice(); t.state = d.state; t.load = d.load; t.cap = d.cap; t.lastBid = d.lastBid;
+      t.target = d.target == null ? null : this.bin(d.target); t.route = d.route;
+    }
+    this.landfill.queue = s.landfill.queue.map(id => this.truck(id)).filter(Boolean);
+    this.landfill.served = s.landfill.served; this.landfill.received = s.landfill.received;
+    for (const d of s.plants){ const p = this.plant(d.id); if (p) p.processed = d.processed; }
+    this.stats = s.stats;
+    const la = s.lastAuction;
+    this.lastAuction = la ? { tick:la.tick, bin:la.bin, level:la.level, winner:la.winner,
+      bids:la.bids.map(b => ({ id:b.truck, cost:b.cost, dist:b.dist, pen:b.pen })),
+      declined:la.declined.map(d => ({ id:d.truck, reason:d.reason })) } : null;
+  }
+
+  /* one tick from the API: state + the structured events of that tick */
+  applyTick(p, a){
+    this.applyState(p, true, a);
+    this.log = p.log || [];
+    this.events = (p.events || []).map(e => {
+      if (e.type === 'cfp') return { type:'cfp', bin:this.bin(e.bin), winner:e.winner == null ? null : this.truck(e.winner), retry:e.retry,
+        bids:e.bids.map(b => ({ truck:this.truck(b.truck), cost:b.cost, dist:b.dist, pen:b.pen })),
+        declined:e.declined.map(d => ({ truck:this.truck(d.truck), reason:d.reason })) };
+      if (e.type === 'collect') return { type:'collect', truck:this.truck(e.truck), bin:this.bin(e.bin), amount:e.amount };
+      if (e.type === 'dump') return { type:'dump', truck:this.truck(e.truck), amount:e.amount, recycled:e.recycled, plant:e.plant == null ? null : this.plant(e.plant) };
+      if (e.type === 'queue') return { type:'queue', truck:this.truck(e.truck) };
+      return e;
+    }).filter(e => !('bin' in e) || e.bin);
+    const h = p.history, last = this.history[this.history.length - 1];
+    if (h){ if (last && last.t === h.t) this.history[this.history.length - 1] = h; else this.history.push(h); }
+    if (this.history.length > 1500) this.history.splice(1, 300);
+  }
+}
+window.__RemoteSim = RemoteSim;
+
+/* =====================================================================
+   2. RENDERING
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const cv = $('#city'), ctx = cv.getContext('2d');
+let S = 700, cs = S / W, dpr = Math.min(2, window.devicePixelRatio || 1);
+let staticLayer = null, vignette = null;
+
+const C = { amber:'#ffb23e', red:'#ff5d6c', blue:'#4aa3ff', violet:'#a98bff', grey:'#8a96ad', green:'#3ddc97', teal:'#2dd4b4' };
+const STATE_META = {
+  idle:{ label:'Idle', color:'#4aa3ff' }, to_bin:{ label:'To bin', color:'#ffa43a' },
+  to_landfill:{ label:'To landfill', color:'#a98bff' }, queued:{ label:'Queued', color:'#8a96ad' }
+};
+const mono = (px, w = 500) => `${w} ${px}px "IBM Plex Mono", ui-monospace, monospace`;
+const cx = x => (x + .5) * cs, cy = y => (H - 1 - y + .5) * cs;      // cell -> px (y up like Mesa)
+const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ h >>> 13) * 1274126177 | 0; return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const mix = (a, b, t) => { const p = x => [1,3,5].map(i => parseInt(x.slice(i, i+2), 16)); const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+function binColor(r){ return r < .5 ? mix('#34d399', '#fbbf24', r / .5) : r < .8 ? mix('#fbbf24', '#ff5d6c', (r - .5) / .3) : '#ff4457'; }
+function rr(c, x, y, w, h, r){ r = Math.min(r, w/2, h/2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function text(c, s, x, y, o = {}){
+  c.font = mono(o.size || 10, o.weight || 500); c.fillStyle = o.color || '#dbe6f7';
+  c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+  if (o.stroke){ c.lineWidth = 3; c.strokeStyle = o.stroke; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  c.fillText(s, x, y);
+}
+
+/* ---------- static city layer: ground, roads, blocks, buildings ---------- */
+function buildStatic(sim){
+  const L = document.createElement('canvas'); L.width = L.height = Math.round(S * dpr);
+  const g = L.getContext('2d'); g.scale(dpr, dpr);
+  g.fillStyle = '#0a1220'; g.fillRect(0, 0, S, S);
+
+  // roads
+  g.fillStyle = '#151e30';
+  for (const ry of sim.roadY) g.fillRect(0, (H - 1 - ry) * cs, S, cs);
+  for (const rx of sim.roadX) g.fillRect(rx * cs, 0, cs, S);
+  // curb lines
+  g.strokeStyle = 'rgba(120,150,200,.10)'; g.lineWidth = 1;
+  for (const ry of sim.roadY){ const y0 = (H - 1 - ry) * cs; g.beginPath(); g.moveTo(0, y0 + .5); g.lineTo(S, y0 + .5); g.moveTo(0, y0 + cs - .5); g.lineTo(S, y0 + cs - .5); g.stroke(); }
+  for (const rx of sim.roadX){ g.beginPath(); g.moveTo(rx * cs + .5, 0); g.lineTo(rx * cs + .5, S); g.moveTo(rx * cs + cs - .5, 0); g.lineTo(rx * cs + cs - .5, S); g.stroke(); }
+
+  // blocks (sidewalk plates)
+  const xs = [...sim.roadX, W], ys = [...sim.roadY, H];
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++){
+    const x0 = xs[i] + 1, x1 = xs[i+1] - 1, y0 = ys[j] + 1, y1 = ys[j+1] - 1;
+    if (x1 < x0 || y1 < y0) continue;
+    const px = x0 * cs, py = (H - 1 - y1) * cs, w = (x1 - x0 + 1) * cs, h = (y1 - y0 + 1) * cs;
+    rr(g, px + 2, py + 2, w - 4, h - 4, cs * .2);
+    const gr = g.createLinearGradient(px, py, px + w, py + h); gr.addColorStop(0, '#1d2c47'); gr.addColorStop(1, '#192741');
+    g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(140,170,220,.10)'; g.stroke();
+  }
+
+  // lane markings
+  g.strokeStyle = 'rgba(190,205,235,.28)'; g.lineWidth = Math.max(1, cs * .035); g.setLineDash([cs * .22, cs * .2]);
+  for (const ry of sim.roadY){ const y = cy(ry); g.beginPath();
+    for (let x = 0; x < W; x++){ if (sim.roadX.includes(x)) continue; g.moveTo(x * cs, y); g.lineTo((x + 1) * cs, y); } g.stroke(); }
+  for (const rx of sim.roadX){ const x = cx(rx); g.beginPath();
+    for (let y = 0; y < H; y++){ if (sim.roadY.includes(y)) continue; g.moveTo(x, (H - y - 1) * cs); g.lineTo(x, (H - y) * cs); } g.stroke(); }
+  g.setLineDash([]);
+  // crosswalks next to intersections
+  g.fillStyle = 'rgba(210,224,250,.16)';
+  for (const rx of sim.roadX) for (const ry of sim.roadY) for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const x = rx + dx, y = ry + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    for (let k = 0; k < 5; k++){
+      const o = (k + .5) / 5 * cs, t = cs * .07, l = cs * .18;
+      if (dx) g.fillRect(x * cs + (dx > 0 ? cs * .1 : cs * .9 - t), (H - 1 - y) * cs + o - l / 2, t, l);
+      else g.fillRect(x * cs + o - l / 2, (H - 1 - y) * cs + (dy > 0 ? cs * .9 - t : cs * .1), l, t);
+    }
+  }
+
+  // buildings
+  for (const b of sim.buildings) drawBuilding(g, b);
+
+  // street trees on the sidewalk corners
+  for (const b of sim.buildings){ if (b.kind === 'park') continue;
+    if (hash(b.x, b.y, 7) > .13) continue;
+    const x = (b.x + .5) * cs, y = (H - 1 - b.y + .5) * cs;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x + 2, y + 2, cs * .13, 0, 7); g.fill();
+    g.fillStyle = '#2c6b4f'; g.beginPath(); g.arc(x, y, cs * .12, 0, 7); g.fill(); }
+  staticLayer = L;
+
+  vignette = document.createElement('canvas'); vignette.width = vignette.height = Math.round(S * dpr);
+  const v = vignette.getContext('2d'); v.scale(dpr, dpr);
+  const rg = v.createRadialGradient(S/2, S/2, S * .45, S/2, S/2, S * .78); rg.addColorStop(0, 'rgba(4,8,16,0)'); rg.addColorStop(1, 'rgba(4,8,16,.55)');
+  v.fillStyle = rg; v.fillRect(0, 0, S, S);
+}
+
+function drawBuilding(g, b){
+  const px = b.x * cs, py = (H - 1 - b.y) * cs, pad = cs * .1, w = cs - pad * 2, x = px + pad, y = py + pad;
+  if (b.kind === 'park'){
+    rr(g, x - 1, y - 1, w + 2, w + 2, cs * .14); g.fillStyle = '#1b3a35'; g.fill();
+    const n = 1 + Math.floor(b.tone * 3);
+    for (let i = 0; i < n + 1; i++){
+      const tx = x + w * (.25 + .5 * hash(b.x, b.y, i)), ty = y + w * (.25 + .5 * hash(b.x, b.y, i + 9)), r = cs * (.13 + .07 * hash(b.x, b.y, i + 3));
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(tx + 2, ty + 3, r, 0, 7); g.fill();
+      g.fillStyle = mix('#2f8a63', '#58c58a', hash(b.x, b.y, i + 5)); g.beginPath(); g.arc(tx, ty, r, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(tx - r * .3, ty - r * .3, r * .4, 0, 7); g.fill();
+    }
+    return;
+  }
+  const hp = [0, .05, .09, .14][b.h] * cs;
+  g.fillStyle = 'rgba(0,0,0,.38)'; rr(g, x + hp * .8 + 1, y + hp * .6 + 2, w, w, 3); g.fill();      // shadow
+  const side = { house:'#26354f', apartment:'#2a3d63', office:'#1f3d52', shop:'#4a3a2a' }[b.kind];
+  g.fillStyle = side; rr(g, x, y - hp + w * .5, w, w * .5 + hp, 3); g.fill();                    // front face
+  const ty = y - hp;                                                                               // top face
+  if (b.kind === 'house'){
+    const roofs = ['#c4685a', '#bd8a52', '#6f93b8', '#8f7fbd']; const rc = roofs[Math.floor(b.tone * 4) % 4];
+    rr(g, x, ty, w, w, 3); g.fillStyle = rc; g.fill();
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, ty + w * .5, w, w * .5);
+    g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, ty + w * .47, w, 2);
+    g.fillStyle = '#2c3446'; g.fillRect(x + w * .68, ty + w * .12, w * .14, w * .2);
+  } else if (b.kind === 'apartment'){
+    rr(g, x, ty, w, w, 3); g.fillStyle = '#5a7cae'; g.fill();
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + w * .08, ty + w * .08, w * .84, w * .84);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){
+      g.fillStyle = hash(b.x * 3 + i, b.y * 3 + j) < .5 ? '#ffd98a' : '#33496f';
+      g.fillRect(x + w * (.14 + i * .29), ty + w * (.14 + j * .29), w * .2, w * .2); }
+  } else if (b.kind === 'office'){
+    rr(g, x, ty, w, w, 3); const gr = g.createLinearGradient(x, ty, x + w, ty + w); gr.addColorStop(0, '#4d93b5'); gr.addColorStop(1, '#2b5f7c'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(190,230,255,.35)'; g.lineWidth = 1; g.beginPath();
+    for (let k = 1; k < 4; k++){ g.moveTo(x + w * k / 4, ty); g.lineTo(x + w * k / 4, ty + w); g.moveTo(x, ty + w * k / 4); g.lineTo(x + w, ty + w * k / 4); } g.stroke();
+    g.fillStyle = '#1b3345'; g.fillRect(x + w * .35, ty + w * .35, w * .3, w * .3);
+  } else {
+    rr(g, x, ty, w, w, 3); g.fillStyle = '#8b6a45'; g.fill();
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + w * .1, ty + w * .1, w * .8, w * .5);
+    for (let k = 0; k < 5; k++){ g.fillStyle = k % 2 ? '#f1f1f1' : (b.tone < .5 ? '#e2574c' : '#3ba7a0'); g.fillRect(x + k * w / 5, ty + w * .68, w / 5, w * .26); }
+  }
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; rr(g, x + .5, ty + .5, w - 1, w - 1, 3); g.stroke();
+}
+
+/* ---------- animation state ---------- */
+const FX = { parts:[], floats:[], cnp:[], rings:[] };
+let sim = null, simT = 0, tickAcc = 0, running = false, started = false, settling = false, speed = 2;
+let showRoutes = true, showCNP = true, hover = null;
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const truckXY = (t, a) => [lerp(t.prev[0], t.pos[0], a), lerp(t.prev[1], t.pos[1], a)];
+
+function particle(from, to, o){ FX.parts.push({ t0:simT, delay:o.delay || 0, dur:o.dur || .9, from, to, arc:o.arc ?? .6, color:o.color, size:o.size || 3, shape:o.shape || 'sq' }); }
+function floater(at, str, color, o = {}){ FX.floats.push({ t0:simT, delay:o.delay || 0, dur:o.dur || 1.6, at, str, color, rise:o.rise ?? .9, size:o.size || 12 }); }
+const binXY = b => [b.pos[0] + b.off[0], b.pos[1] + b.off[1]];
+const lfXY = () => sim.landfill.pos;
+const plantXY = p => [p.pos[0] + p.size / 2 - .5, p.pos[1] + p.size / 2 - .5];
+
+function setupView(){
+  // bins sit on the kerb side of their street
+  for (const b of sim.bins){
+    const [x, y] = b.pos, vx = sim.roadX.includes(x), hy = sim.roadY.includes(y);
+    const sgn = hash(x, y, 4) < .5 ? -1 : 1, s = .3;
+    let ox = 0, oy = 0;
+    if (vx && hy){ ox = (x + sgn < W && x + sgn >= 0 ? sgn : -sgn) * s; oy = (y + 1 < H ? 1 : -1) * s; }
+    else if (vx) ox = (x + sgn < W && x + sgn >= 0 ? sgn : -sgn) * s;
+    else oy = (y + sgn < H && y + sgn >= 0 ? sgn : -sgn) * s;
+    b.off = [ox, oy]; b.disp = b.level; b.pulse = hash(x, y, 1) * 6;
+  }
+  for (const t of sim.trucks){ t.angle = 0; t.dispLoad = t.load; t.seenMove = false; }
+}
+
+/* ---------- handle events produced by one tick ---------- */
+function onTick(){
+  const A = 0;
+  for (const e of sim.events){
+    if (e.type === 'cfp'){
+      if (e.winner || e.retry === 1 || e.retry % 8 === 0) FX.cnp.push({ t0:simT, e });
+      FX.rings.push({ t0:simT, at:binXY(e.bin), color:e.winner ? C.blue : C.red });
+    } else if (e.type === 'collect'){
+      const from = binXY(e.bin);
+      for (let i = 0; i < 9; i++) particle(from, () => truckXY(e.truck, tickAcc), { delay:i * .06, dur:.75, arc:.5, color:i % 2 ? '#c99a62' : '#9aa7bd', size:2.6 });
+      floater(from, '+' + e.amount, C.amber, { dur:1.5 });
+    } else if (e.type === 'dump'){
+      for (let i = 0; i < 12; i++) particle(() => truckXY(e.truck, 1), lfXY(), { delay:i * .05, dur:.7, arc:.4, color:i % 3 ? '#a8805a' : '#8c97ab', size:2.8 });
+      floater(lfXY(), '-' + e.amount, C.violet, { dur:1.6 });
+      if (e.plant){
+        const to = plantXY(e.plant);
+        for (let i = 0; i < 10; i++) particle(lfXY(), to, { delay:.45 + i * .08, dur:1.3, arc:.9, color:i % 2 ? C.teal : '#7ff0d8', size:3, shape:'dot' });
+        floater(to, '♻ +' + e.recycled, C.teal, { delay:1.4, dur:1.6 });
+        e.plant.flash = simT + 1.4;
+      }
+    }
+  }
+  // citizens drop waste into bins
+  for (const b of sim.bins){
+    if (Math.random() > .35) continue;
+    const nb = sim.buildings.filter(q => q.kind !== 'park' && Math.abs(q.x - b.pos[0]) + Math.abs(q.y - b.pos[1]) <= 2);
+    if (!nb.length) continue;
+    const q = nb[Math.floor(Math.random() * nb.length)];
+    particle([q.x, q.y], binXY(b), { dur:.9, arc:.3, color:'#e4c07a', size:1.8 });
+  }
+  pushLog(); updateDash(true);
+}
+
+/* ---------- frame drawing ---------- */
+function drawFrame(now, dtReal){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.drawImage(staticLayer, 0, 0, S, S);
+  const a = Math.min(1, tickAcc), tNow = now / 1000;
+
+  drawPlants(tNow); drawLandfill(tNow);
+  if (showRoutes) drawRoutes(a, tNow);
+  drawBins(tNow);
+  if (showCNP) drawCnpLines(a);
+  drawTrucks(a, tNow, dtReal);
+  drawParticles(a);
+  if (showCNP) drawCnpBubbles(a);
+  ctx.drawImage(vignette, 0, 0, S, S);
+}
+
+function drawPlants(tNow){
+  for (const p of sim.plants){
+    const x = p.pos[0] * cs, y = (H - 1 - (p.pos[1] + p.size - 1)) * cs, w = p.size * cs;
+    const glow = Math.max(0, 1 - Math.abs(simT - p.flash) / 1.2);
+    ctx.save();
+    ctx.shadowColor = `rgba(45,212,180,${.25 + glow * .6})`; ctx.shadowBlur = cs * (.5 + glow);
+    rr(ctx, x + 4, y + 4, w - 8, w - 8, cs * .25); ctx.fillStyle = '#12423f'; ctx.fill(); ctx.restore();
+    rr(ctx, x + 4, y + 4, w - 8, w - 8, cs * .25); ctx.strokeStyle = 'rgba(45,212,180,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // saw-tooth roof
+    ctx.fillStyle = '#1b6b62';
+    for (let k = 0; k < 4; k++){ const sx = x + 8 + k * (w - 16) / 4; ctx.beginPath(); ctx.moveTo(sx, y + w * .5); ctx.lineTo(sx, y + w * .3); ctx.lineTo(sx + (w - 16) / 4, y + w * .5); ctx.fill(); }
+    ctx.fillStyle = '#0d2e30'; ctx.fillRect(x + 8, y + w * .5, w - 16, w * .3);
+    // recycling arrows
+    const rcx = x + w / 2, rcy = y + w * .37, r = cs * .3; ctx.save(); ctx.translate(rcx, rcy); ctx.rotate(tNow * (.6 + glow * 3));
+    ctx.strokeStyle = glow > .1 ? '#9ff6e3' : C.teal; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = cs * .06; ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++){ ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * .56); ctx.stroke();
+      ctx.beginPath(); const ex = Math.cos(Math.PI * .56) * r, ey = Math.sin(Math.PI * .56) * r; ctx.moveTo(ex, ey); ctx.lineTo(ex + cs * .12, ey - cs * .09); ctx.lineTo(ex - cs * .02, ey - cs * .15); ctx.fill(); }
+    ctx.restore();
+    // chimney smoke
+    for (let k = 0; k < 3; k++){ const u = ((tNow * .35 + k / 3) % 1); ctx.fillStyle = `rgba(160,230,215,${.22 * (1 - u)})`;
+      ctx.beginPath(); ctx.arc(x + w - cs * .45 + u * cs * .3, y + cs * .3 - u * cs * .55, cs * (.07 + u * .12), 0, 7); ctx.fill(); }
+    text(ctx, 'RECYCLING ' + p.id, x + w / 2, y + w * .88, { size:Math.max(8, cs * .2), color:'#9ff6e3', stroke:'rgba(5,15,20,.8)' });
+    text(ctx, p.processed + ' u', x + w / 2, y + w * .68, { size:Math.max(8, cs * .22), weight:600, color:'#d9fff7' });
+  }
+}
+
+function drawLandfill(tNow){
+  const lf = sim.landfill, x = cx(lf.pos[0]), y = cy(lf.pos[1]), w = cs * 1.55;
+  const serving = sim.events.some(e => e.type === 'dump') ? 1 : 0;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = cs * .4;
+  rr(ctx, x - w / 2, y - w / 2, w, w, cs * .22); const g = ctx.createLinearGradient(x - w / 2, y - w / 2, x + w / 2, y + w / 2);
+  g.addColorStop(0, '#4b3a30'); g.addColorStop(1, '#2d231e'); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+  rr(ctx, x - w / 2, y - w / 2, w, w, cs * .22); ctx.strokeStyle = 'rgba(255,178,62,.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([cs * .12, cs * .08]); ctx.stroke(); ctx.setLineDash([]);
+  // terraced mound
+  for (let k = 0; k < 3; k++){ ctx.fillStyle = ['#6b5242', '#7d6150', '#8e7059'][k]; ctx.beginPath(); ctx.ellipse(x, y + cs * (.08 - k * .1), cs * (.52 - k * .13), cs * (.3 - k * .06), 0, 0, 7); ctx.fill(); }
+  // gulls
+  for (let k = 0; k < 3; k++){ const an = tNow * (.5 + k * .13) + k * 2.1, gx = x + Math.cos(an) * cs * (.9 + k * .1), gy = y + Math.sin(an * 1.3) * cs * .6 - cs * .35;
+    ctx.strokeStyle = 'rgba(235,240,250,.65)'; ctx.lineWidth = 1.2; ctx.beginPath(); const f = Math.sin(tNow * 9 + k) * 2;
+    ctx.moveTo(gx - 4, gy + f); ctx.lineTo(gx, gy); ctx.lineTo(gx + 4, gy + f); ctx.stroke(); }
+  text(ctx, 'LANDFILL', x, y - w / 2 - cs * .2, { size:Math.max(8, cs * .22), color:'#ffd9a1', stroke:'rgba(5,10,20,.85)' });
+  const q = lf.queue.length;
+  rr(ctx, x - cs * .52, y + w / 2 - cs * .22, cs * 1.04, cs * .3, cs * .1); ctx.fillStyle = q ? 'rgba(255,93,108,.9)' : 'rgba(10,18,32,.92)'; ctx.fill();
+  text(ctx, `queue ${q} · ${lf.served} served`, x, y + w / 2 - cs * .07, { size:Math.max(7, cs * .17), color:q ? '#fff' : '#b6c4dc' });
+}
+
+function drawRoutes(a, tNow){
+  ctx.save(); ctx.lineWidth = Math.max(1.5, cs * .06); ctx.setLineDash([cs * .18, cs * .14]); ctx.lineDashOffset = -tNow * cs * .6; ctx.lineCap = 'round';
+  for (const t of sim.trucks){
+    if (t.state !== ST.TO_BIN && t.state !== ST.TO_LANDFILL) continue;
+    const goal = t.state === ST.TO_BIN && t.target ? t.target.pos : sim.landfill.pos, [px, py] = truckXY(t, a);
+    ctx.strokeStyle = STATE_META[t.state].color + 'aa'; ctx.beginPath(); ctx.moveTo(cx(px), cy(py));
+    const pts = t.route.length ? t.route : [goal]; for (const p of pts) ctx.lineTo(cx(p[0]), cy(p[1]));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBins(tNow){
+  for (const b of sim.bins){
+    b.disp += (b.level - b.disp) * .12;
+    const r = b.disp / b.cap, [bx, by] = binXY(b), x = cx(bx), y = cy(by), rad = cs * .3, col = binColor(r), full = sim.binFull(b);
+    if (full){ const p = .5 + .5 * Math.sin(tNow * 5 + b.pulse), gr = ctx.createRadialGradient(x, y, rad * .6, x, y, rad * (2.2 + p));
+      gr.addColorStop(0, 'rgba(255,69,87,.55)'); gr.addColorStop(1, 'rgba(255,69,87,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, rad * 3.3, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 3, rad, rad * .9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0c1526'; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.lineWidth = cs * .09; ctx.strokeStyle = '#26334f'; ctx.beginPath(); ctx.arc(x, y, rad - cs * .045, 0, 7); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y, rad - cs * .045, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.02, r)); ctx.stroke();
+    // lid + body
+    ctx.fillStyle = col; rr(ctx, x - rad * .42, y - rad * .5, rad * .84, rad * .16, 1.5); ctx.fill();
+    rr(ctx, x - rad * .34, y - rad * .28, rad * .68, rad * .72, 2); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(8,14,26,.55)'; ctx.fillRect(x - rad * .12, y - rad * .15, rad * .06, rad * .45); ctx.fillRect(x + rad * .06, y - rad * .15, rad * .06, rad * .45);
+    text(ctx, 'B' + b.id, x, y + rad + cs * .17, { size:Math.max(7, cs * .19), color:'#cfdcf3', stroke:'rgba(6,12,24,.85)' });
+    if (b.assigned) text(ctx, '→T' + b.assigned.id, x, y - rad - cs * .15, { size:Math.max(7, cs * .18), color:C.amber, stroke:'rgba(6,12,24,.85)' });
+    else if (full) text(ctx, '!', x, y - rad - cs * .15, { size:Math.max(9, cs * .26), weight:700, color:'#ff7a88', stroke:'rgba(6,12,24,.85)' });
+  }
+}
+
+function drawTrucks(a, tNow, dt){
+  // stationary trucks that share a cell fan out so none is hidden
+  const groups = new Map();
+  for (const t of sim.trucks){ const k = t.pos.join(','); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+  for (const t of sim.trucks){
+    const moving = !same(t.prev, t.pos);
+    const [x0, y0] = truckXY(t, a); let px = cx(x0), py = cy(y0);
+    if (moving){ const dx = t.pos[0] - t.prev[0], dy = -(t.pos[1] - t.prev[1]); const tgt = Math.atan2(dy, dx); let d = tgt - t.angle; d = Math.atan2(Math.sin(d), Math.cos(d)); t.angle += d * Math.min(1, dt * 14); t.seenMove = true; }
+    const ux = Math.cos(t.angle), uy = Math.sin(t.angle);
+    px += -uy * cs * .15; py += ux * cs * .15;                              // keep to the right-hand lane
+    const grp = groups.get(t.pos.join(',')); if (!moving && grp.length > 1 && t.state !== ST.QUEUED){ const i = grp.indexOf(t); px += ux * (i - (grp.length - 1) / 2) * cs * .1; py += uy * (i - (grp.length - 1) / 2) * cs * .1 + (i - (grp.length - 1) / 2) * cs * .24; }
+    if (t.state === ST.QUEUED){ const i = sim.landfill.queue.indexOf(t); px += (i + 1) * cs * .15; py += cs * .7 + i * cs * .3; }
+    t.dispLoad += (t.load - t.dispLoad) * .1;
+    const col = STATE_META[t.state].color, L = cs * .86, Wd = cs * .42;
+    t.px = px; t.py = py;
+    // headlight beam
+    if (moving && a < 1){ ctx.save(); ctx.translate(px, py); ctx.rotate(t.angle);
+      const g = ctx.createLinearGradient(L / 2, 0, L * 1.5, 0); g.addColorStop(0, 'rgba(255,240,190,.28)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(L / 2, -Wd * .3); ctx.lineTo(L * 1.5, -Wd * .95); ctx.lineTo(L * 1.5, Wd * .95); ctx.lineTo(L / 2, Wd * .3); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate(px, py); ctx.rotate(t.angle);
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; rr(ctx, -L / 2 + 2, -Wd / 2 + 3, L, Wd, 3); ctx.fill();
+    ctx.fillStyle = '#0b1220';                                               // wheels
+    for (const wx of [-L * .32, L * .3]) { ctx.fillRect(wx - cs * .07, -Wd / 2 - 1.5, cs * .14, 2.5); ctx.fillRect(wx - cs * .07, Wd / 2 - 1, cs * .14, 2.5); }
+    rr(ctx, -L / 2, -Wd / 2, L * .66, Wd, 3); ctx.fillStyle = mix(col, '#0b1220', .25); ctx.fill();     // container
+    const fillW = (L * .66 - 4) * Math.min(1, t.dispLoad / t.cap);
+    if (fillW > 1){ ctx.fillStyle = mix(col, '#ffffff', .35); rr(ctx, -L / 2 + 2, -Wd / 2 + 2.5, fillW, Wd - 5, 2); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; rr(ctx, -L / 2 + .5, -Wd / 2 + .5, L * .66 - 1, Wd - 1, 3); ctx.stroke();
+    rr(ctx, L * .18, -Wd / 2 + 1, L * .32, Wd - 2, 3); ctx.fillStyle = col; ctx.fill();                  // cab
+    ctx.fillStyle = '#10213a'; ctx.fillRect(L * .38, -Wd / 2 + 3, L * .1, Wd - 6);                          // windscreen
+    ctx.fillStyle = '#fff6c9'; ctx.fillRect(L * .48, -Wd / 2 + 1.5, 2, 3); ctx.fillRect(L * .48, Wd / 2 - 4.5, 2, 3);
+    ctx.restore();
+    text(ctx, 'T' + t.id, px, py - cs * .36, { size:Math.max(8, cs * .21), weight:600, color:'#ffffff', stroke:'rgba(6,12,24,.9)' });
+    if (t.load > 0){ const bw = cs * .62; ctx.fillStyle = 'rgba(6,12,24,.8)'; ctx.fillRect(px - bw / 2, py + cs * .3, bw, 4);
+      ctx.fillStyle = binColor(t.dispLoad / t.cap * .85); ctx.fillRect(px - bw / 2, py + cs * .3, bw * t.dispLoad / t.cap, 4); }
+    if (moving && a < 1 && Math.random() < .25) FX.parts.push({ t0:simT, delay:0, dur:.6, from:[x0 - ux * .4, y0 + uy * .4], to:[x0 - ux * .6, y0 + uy * .6 + .2], arc:0, color:'rgba(160,175,200,.35)', size:2, shape:'dot', fade:true });
+  }
+}
+
+function drawParticles(a){
+  const next = [];
+  for (const p of FX.parts){
+    const u = (simT - p.t0 - p.delay) / p.dur; if (u > 1) continue; next.push(p); if (u < 0) continue;
+    const f = typeof p.from === 'function' ? p.from() : p.from, to = typeof p.to === 'function' ? p.to() : p.to;
+    const e = u * u * (3 - 2 * u), x = lerp(f[0], to[0], e), y = lerp(f[1], to[1], e) + Math.sin(e * Math.PI) * p.arc;
+    ctx.globalAlpha = p.fade ? 1 - u : (u > .85 ? (1 - u) / .15 : 1); ctx.fillStyle = p.color;
+    if (p.shape === 'dot'){ ctx.beginPath(); ctx.arc(cx(x), cy(y), p.size, 0, 7); ctx.fill(); }
+    else ctx.fillRect(cx(x) - p.size / 2, cy(y) - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1; FX.parts = next;
+  FX.floats = FX.floats.filter(f => simT - f.t0 - f.delay <= f.dur);
+  for (const f of FX.floats){ const u = (simT - f.t0 - f.delay) / f.dur; if (u < 0) continue;
+    const at = typeof f.at === 'function' ? f.at() : f.at; ctx.globalAlpha = u < .8 ? 1 : (1 - u) / .2;
+    text(ctx, f.str, cx(at[0]), cy(at[1]) - cs * (.5 + f.rise * u), { size:Math.max(10, cs * .3), weight:600, color:f.color, stroke:'rgba(6,12,24,.9)' }); }
+  ctx.globalAlpha = 1;
+  FX.rings = FX.rings.filter(r => simT - r.t0 < .9);
+  for (const r of FX.rings){ const u = (simT - r.t0) / .9; ctx.strokeStyle = r.color; ctx.globalAlpha = (1 - u) * .8; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx(r.at[0]), cy(r.at[1]), cs * (.3 + u * 1.7), 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+
+/* Contract Net visuals: CFP out, bids back, award */
+function cnpPos(t, a){ return t.px !== undefined ? [t.px, t.py] : [cx(t.pos[0]), cy(t.pos[1])]; }
+function drawCnpLines(a){
+  FX.cnp = FX.cnp.filter(c => simT - c.t0 < 2.4);
+  for (const c of FX.cnp){
+    const u = simT - c.t0, B = binXY(c.e.bin), bx = cx(B[0]), by = cy(B[1]);
+    ctx.save(); ctx.lineCap = 'round';
+    const bidders = new Map(c.e.bids.map(b => [b.truck.id, b]));
+    for (const t of sim.trucks){
+      const [tx, ty] = cnpPos(t, a), isWin = c.e.winner === t, bid = bidders.has(t.id);
+      const fadeLose = u > 1.1 && !isWin ? Math.max(0, 1 - (u - 1.1) / .5) : 1;
+      if (u < .6){ // CFP going out
+        const p = Math.min(1, u / .5); ctx.strokeStyle = 'rgba(74,163,255,.28)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(lerp(bx, tx, p), lerp(by, ty, p)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#9dccff'; ctx.beginPath(); ctx.arc(lerp(bx, tx, p), lerp(by, ty, p), 3, 0, 7); ctx.fill();
+      } else if (u < 2.2){
+        const alpha = (isWin ? 1 : .25) * fadeLose;
+        if (bid && u < 1.2){ const p = Math.min(1, (u - .5) / .6); ctx.strokeStyle = 'rgba(255,214,120,.35)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(lerp(tx, bx, p), lerp(ty, by, p)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#ffd678'; ctx.beginPath(); ctx.arc(lerp(tx, bx, p), lerp(ty, by, p), 3, 0, 7); ctx.fill(); }
+        if (isWin && u >= 1){ const p = Math.min(1, (u - 1) / .35), fade = u > 1.9 ? Math.max(0, 1 - (u - 1.9) / .5) : 1;
+          ctx.globalAlpha = fade; ctx.shadowColor = '#3ddc97'; ctx.shadowBlur = 14; ctx.strokeStyle = '#3ddc97'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(lerp(bx, tx, p), lerp(by, ty, p)); ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
+      }
+    }
+    ctx.restore();
+  }
+}
+function drawCnpBubbles(a){
+  for (const c of FX.cnp){
+    const u = simT - c.t0, B = binXY(c.e.bin), bx = cx(B[0]), by = cy(B[1]);
+    if (u < 1.0){ chip('CFP', bx, by - cs * .78, '#2b6cb8', '#ffffff', Math.min(1, u * 4) * (u > .8 ? (1 - u) / .2 : 1)); }
+    if (!c.e.winner && u < 1.8) chip('NO BIDS', bx, by - cs * .78, '#9b2c3a', '#fff', Math.min(1, u * 4));
+    if (u < .45 || u > 2.1) continue;
+    const fade = u > 1.7 ? Math.max(0, 1 - (u - 1.7) / .4) : Math.min(1, (u - .45) * 5);
+    for (const b of c.e.bids){ const [tx, ty] = cnpPos(b.truck, a), win = c.e.winner === b.truck;
+      chip(b.cost.toFixed(1), tx, ty - cs * .72, win && u > 1 ? '#1f9e6a' : '#8a6a1f', '#fff', fade * (win || u < 1.1 ? 1 : .45), win && u > 1 ? 1.15 : 1); }
+    for (const d of c.e.declined){ const [tx, ty] = cnpPos(sim.trucks.find(t => t.id === d.truck.id), a); chip(d.reason, tx, ty - cs * .72, '#3a4660', '#c3cde0', fade * .8, .9); }
+    if (c.e.winner && u > 1 && u < 2){ const [tx, ty] = cnpPos(c.e.winner, a); chip('AWARDED', tx, ty - cs * 1.05, '#1f9e6a', '#fff', Math.min(1, (u - 1) * 5) * (u > 1.7 ? (2 - u) / .3 : 1)); }
+  }
+}
+function chip(s, x, y, bg, fg, alpha, sc = 1){
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = mono(Math.max(8, cs * .2 * sc), 600); const w = ctx.measureText(s).width + cs * .28, h = cs * .3 * sc;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y + .5); ctx.restore();
+}
+
+/* =====================================================================
+   3. DASHBOARD
+   ===================================================================== */
+const KPI_DEF = [
+  { id:'collected', k:'Collected', c:'var(--amber)' }, { id:'dumped', k:'Landfilled', c:'var(--violet)' },
+  { id:'recycled', k:'Recycled', c:'var(--accent)' }, { id:'contracts', k:'CNP contracts', c:'var(--blue)' },
+  { id:'full', k:'Full bins', c:'var(--red)' }, { id:'util', k:'Fleet load', c:'var(--green)' }
+];
+$('#kpis').innerHTML = KPI_DEF.map(d => `<div class="kpi" style="--c:${d.c}"><div class="k">${d.k}</div><div class="v" id="kv-${d.id}">0</div><div class="s" id="ks-${d.id}">&nbsp;</div></div>`).join('');
+$('#legend').innerHTML = [
+  ['#34d399','Bin, low fill',''], ['#fbbf24','Bin, filling',''], ['#ff4457','Bin full, awaiting truck',''],
+  ['#4aa3ff','Truck idle','sq'], ['#ffa43a','Truck heading to bin','sq'], ['#a98bff','Truck heading to landfill','sq'],
+  ['#8a96ad','Truck queued at landfill','sq'], ['#2dd4b4','Recycling plant','sq']
+].map(([c, t, s]) => `<span style="--c:${c}"><i class="${s}"></i>${t}</span>`).join('');
+
+const fmt = n => Math.round(n).toLocaleString('en-US');
+let logRows = [];
+
+function buildFleet(){
+  $('#fleet').innerHTML = sim.trucks.map(t => `<div class="truck" id="tr-${t.id}" style="--c:#4aa3ff"><span class="dot"></span><div class="nm">Truck ${t.id}<em id="trt-${t.id}"></em></div><span class="chip" id="trs-${t.id}">Idle</span><div class="meter"><i id="trm-${t.id}"></i></div></div>`).join('');
+  $('#binsGrid').innerHTML = sim.bins.map(b => `<div class="bn" id="bn-${b.id}" style="--c:#34d399"><b>B${b.id}</b><span id="bnp-${b.id}">0%</span><div class="m"><i id="bnm-${b.id}"></i></div></div>`).join('');
+}
+function updateDash(){
+  const st = sim.stats, nb = sim.bins.length, full = sim.bins.filter(b => sim.binFull(b)).length;
+  const load = sim.trucks.reduce((s, t) => s + t.load, 0), cap = sim.trucks.reduce((s, t) => s + t.cap, 0) || 1;
+  const set = (id, v, s) => { $('#kv-' + id).textContent = v; $('#ks-' + id).textContent = s; };
+  set('collected', fmt(st.collected), 'units from bins');
+  set('dumped', fmt(st.dumped), `${sim.landfill.served} truck loads`);
+  set('recycled', fmt(st.recycled), st.dumped ? Math.round(100 * st.recycled / st.dumped) + '% diverted' : 'diversion 35%');
+  set('contracts', fmt(st.contracts), 'tasks awarded');
+  set('full', `${full}/${nb}`, full ? 'awaiting service' : 'all under 80%');
+  set('util', Math.round(100 * load / cap) + '%', `${fmt(load)}/${fmt(cap)} units`);
+  $('#hudTick').textContent = sim.tick;
+  $('#fleetMeta').textContent = `${sim.trucks.filter(t => t.state !== ST.IDLE).length}/${sim.trucks.length} active`;
+
+  for (const t of sim.trucks){
+    const m = STATE_META[t.state], el = $('#tr-' + t.id); el.style.setProperty('--c', m.color);
+    $('#trs-' + t.id).textContent = m.label;
+    $('#trt-' + t.id).textContent = t.state === ST.TO_BIN && t.target ? `→ Bin ${t.target.id}` : t.state === ST.TO_LANDFILL ? '→ Landfill' : t.state === ST.QUEUED ? 'waiting' : `at ${t.pos[0]},${t.pos[1]}`;
+    const meter = $('#trm-' + t.id); meter.style.width = (100 * t.load / t.cap) + '%'; meter.style.background = m.color;
+  }
+  for (const b of sim.bins){
+    const r = b.level / b.cap, el = $('#bn-' + b.id); el.classList.toggle('full', sim.binFull(b)); el.style.setProperty('--c', binColor(r));
+    $('#bnp-' + b.id).textContent = Math.round(r * 100) + '%'; $('#bnm-' + b.id).style.width = (r * 100) + '%';
+  }
+  const a = sim.lastAuction;
+  if (a){
+    $('#aucMeta').textContent = `Bin ${a.bin} · tick ${a.tick}`;
+    const mx = Math.max(1, ...a.bids.map(b => b.cost));
+    const rows = [...a.bids].sort((p, q) => p.cost - q.cost).map(b => `<div class="bid ${a.winner === b.id ? 'win' : ''}"><span>Truck ${b.id}</span><div class="bar"><i style="width:${Math.max(6, 100 * b.cost / mx)}%"></i></div><span>${b.cost.toFixed(1)} <small>(${b.dist}+${b.pen})</small></span></div>`)
+      .concat(a.declined.map(d => `<div class="bid no"><span>Truck ${d.id}</span><div class="bar"></div><span>${d.reason}</span></div>`));
+    $('#auction').innerHTML = `<div class="head">Bin <b>${a.bin}</b> at ${a.level}/100 called for proposals${a.winner ? '' : ', <b style="color:var(--red)">no truck could bid</b>'}</div>` + rows.join('');
+  } else { $('#auction').innerHTML = '<div class="note">No auction yet. Bins call for trucks once they pass 80% full.</div>'; }
+  drawCharts();
+}
+
+const TAGS = { CFP:'var(--blue)', BID:'var(--amber)', AWARD:'var(--green)', LOAD:'#ffa43a', FULL:'var(--violet)', QUEUE:'var(--grey)', DUMP:'var(--violet)', RECYC:'var(--accent)', WARN:'var(--red)' };
+function pushLog(){
+  if (!sim.log.length) return;
+  const box = $('#log');
+  for (const l of sim.log){
+    const d = document.createElement('div'); d.className = 'new';
+    d.style.setProperty('--c', TAGS[l.tag] || 'var(--mute)');
+    d.innerHTML = `<span class="t">t${String(l.tick).padStart(3, '0')}</span><span class="g">${l.tag}</span><span>${l.text}</span>`;
+    box.prepend(d);
+  }
+  while (box.children.length > 140) box.lastChild.remove();
+}
+
+/* ---------- small canvas line charts ---------- */
+function chart(canvas, series, yMax){
+  const r = canvas.getBoundingClientRect(); if (!r.width) return;
+  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r.width, h = r.height, L = 36, R = 52, T = 8, B = 18, hist = sim.history, n = hist.length;
+  const t1 = hist[n - 1].t, t0 = Math.max(0, Math.min(hist[0].t, t1 - 120)), win = Math.max(60, t1 - t0);
+  const lo = Math.max(0, t1 - win), pts = hist.filter(p => p.t >= lo);
+  let ymax = yMax || Math.max(10, ...series.flatMap(s => pts.map(p => p[s.key])));
+  if (!yMax){ const p = Math.pow(10, Math.floor(Math.log10(ymax))); ymax = Math.ceil(ymax / (p / 2)) * (p / 2); }
+  const X = t => L + (w - L - R) * (t - lo) / win, Y = v => T + (h - T - B) * (1 - v / ymax);
+  g.font = mono(10.5, 400); g.textBaseline = 'middle';
+  for (let k = 0; k <= 4; k++){ const v = ymax * k / 4, y = Y(v);
+    g.strokeStyle = 'rgba(130,160,210,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke();
+    g.fillStyle = '#6f82a3'; g.textAlign = 'right'; g.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v), L - 6, y); }
+  g.textAlign = 'center'; g.fillStyle = '#6f82a3'; g.textBaseline = 'alphabetic';
+  for (let k = 0; k <= 3; k++){ const t = Math.round(lo + win * k / 3); g.fillText('t' + t, X(t), h - 4); }
+  const ends = [];
+  series.forEach((s, i) => {
+    g.beginPath(); pts.forEach((p, j) => { const x = X(p.t), y = Y(p[s.key]); j ? g.lineTo(x, y) : g.moveTo(x, y); });
+    if (s.area){ const last = pts[pts.length - 1], gr = g.createLinearGradient(0, T, 0, h - B); gr.addColorStop(0, s.color + '55'); gr.addColorStop(1, s.color + '00');
+      g.save(); g.lineTo(X(last.t), Y(0)); g.lineTo(X(pts[0].t), Y(0)); g.closePath(); g.fillStyle = gr; g.fill(); g.restore();
+      g.beginPath(); pts.forEach((p, j) => { const x = X(p.t), y = Y(p[s.key]); j ? g.lineTo(x, y) : g.moveTo(x, y); }); }
+    g.strokeStyle = s.color; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+    const last = pts[pts.length - 1]; g.fillStyle = s.color; g.beginPath(); g.arc(X(last.t), Y(last[s.key]), 3.2, 0, 7); g.fill();
+    ends.push({ y:Y(last[s.key]), v:last[s.key], color:s.color });
+  });
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 12) ends[i].y = ends[i - 1].y + 12;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = mono(11, 600);
+  for (const e of ends){ g.fillStyle = e.color; g.fillText(yMax ? Math.round(e.v) + '%' : fmt(e.v), w - R + 8, e.y); }
+}
+function drawCharts(){
+  chart($('#chartFlow'), [ { key:'collected', color:'#ffb23e', area:true }, { key:'dumped', color:'#a98bff' }, { key:'recycled', color:'#2dd4b4' } ]);
+  chart($('#chartLoad'), [ { key:'avgFill', color:'#4aa3ff', area:true }, { key:'full', color:'#ff5d6c' }, { key:'load', color:'#a98bff' } ], 100);
+}
+
+/* =====================================================================
+   4. CONTROLS + MAIN LOOP
+   ===================================================================== */
+const btnPlay = $('#btnPlay');
+const ICON = { play:'<svg viewBox="0 0 14 14"><path d="M3 1.5l9 5.5-9 5.5z"/></svg>', pause:'<svg viewBox="0 0 14 14"><path d="M3 2h3v10H3zM8 2h3v10H8z"/></svg>' };
+function refreshButtons(){
+  btnPlay.innerHTML = running ? ICON.pause + 'Pause' : ICON.play + (started ? 'Resume' : 'Start');
+  const s = $('#status'); s.className = 'status ' + (running ? 'run' : 'pause');
+  $('#statusTxt').textContent = running ? 'Running' : started ? 'Paused' : 'Ready';
+  $('#hudSpeed').textContent = speed + '×';
+  document.querySelectorAll('#speedSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === speed)));
+}
+/* ---------- talking to the API ---------- */
+const connEl = $('#conn'), connTxt = $('#connTxt');
+let paramTimer = null;
+let connected = false, backend = '', reconnectTimer = null, es = null, serverVersion = 0;
+function setConn(ok, msg){
+  connected = ok; connEl.className = 'conn ' + (ok ? 'ok' : 'bad'); connTxt.textContent = msg;
+  offline.style.display = ok ? 'none' : 'flex';
+}
+const offline = document.createElement('div'); offline.className = 'offline';
+offline.innerHTML = '<div><b>Waiting for the Mesa backend</b><span>Start <code>python server.py</code> (' + (API || location.origin) + '). This page reconnects by itself.</span></div>';
+cv.parentElement.appendChild(offline);
+
+async function api(body){
+  try {
+    const r = await fetch(API + '/api/control', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify(body) });
+    const j = await r.json(); if (j.status) applyStatus(j.status); return j;
+  } catch (err){ setConn(false, 'Backend offline'); return null; }
+}
+function applyStatus(st){
+  running = st.running; started = st.started; speed = st.speed; backend = st.backend; serverVersion = st.version;
+  if (st.params && !paramTimer){ $('#rngBins').value = st.params.bins; $('#outBins').textContent = st.params.bins; $('#rngTrucks').value = st.params.trucks; $('#outTrucks').textContent = st.params.trucks; seed = st.params.seed; }
+  refreshButtons();
+}
+const play = () => api({ action:'play' });
+const pause = () => api({ action:'pause' });
+const toggle = () => api({ action:'toggle' });
+const doStep = () => api({ action:'step' });
+const setSpeed = s => api({ action:'speed', speed:s });
+let seed = 7;
+const rebuild = keepRunning => api({ action:'reset', keepRunning:!!keepRunning });
+
+/* a fresh city arrived from the backend (first connect, reset, new city, slider change) */
+function onInit(p){
+  sim = new RemoteSim(p.city, p.state, p.history); window.__sim = sim;
+  FX.parts = []; FX.floats = []; FX.cnp = []; FX.rings = []; tickAcc = 1; settling = false;
+  $('#log').innerHTML = ''; setupView(); buildFleet(); buildStatic(sim); applyStatus(p.status); updateDash();
+}
+function onTickMsg(p){
+  if (!sim || p.version !== serverVersion) return;
+  const a = Math.min(1, tickAcc);
+  sim.applyTick(p, a);
+  tickAcc = 0;
+  applyStatus(p.status);
+  if (document.hidden){ sim.events = []; }
+  if (!running){ settling = true; simT = Math.max(simT, Math.floor(simT) + .0001); }
+  onTick();
+  if (document.hidden){ FX.parts = []; FX.floats = []; FX.cnp = []; FX.rings = []; }
+}
+function connect(){
+  if (es) es.close();
+  es = new EventSource(API + '/api/stream');
+  es.addEventListener('init', e => { setConn(true, 'Live · ' + (JSON.parse(e.data).status.backend)); onInit(JSON.parse(e.data)); autoStart(); });
+  es.addEventListener('tick', e => onTickMsg(JSON.parse(e.data)));
+  es.addEventListener('status', e => applyStatus(JSON.parse(e.data)));
+  es.onerror = () => { setConn(false, 'Backend offline'); };
+  es.onopen = () => { if (sim) setConn(true, 'Live · ' + backend); };
+}
+let autoStarted = false;
+function autoStart(){
+  if (autoStarted) return; autoStarted = true;
+  if (new URLSearchParams(location.search).get('paused') !== '1' && !started) setTimeout(play, 600);   // city is alive on load
+}
+function resize(){
+  const stage = $('#stage'), pad = 28, cw = stage.clientWidth - pad, ch = stage.clientHeight - pad;
+  const narrow = window.matchMedia('(max-width:1000px)').matches;
+  S = Math.max(280, Math.floor(narrow ? cw : Math.min(cw, ch)));
+  cs = S / W; dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
+  if (sim){ buildStatic(sim); drawCharts(); }
+}
+
+btnPlay.onclick = toggle;
+$('#btnStep').onclick = doStep;
+$('#btnReset').onclick = () => rebuild(false);
+$('#btnSeed').onclick = async () => { await api({ action:'newcity', keepRunning:true }); if (!running) play(); };
+$('#speedSeg').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); };
+const sendParams = () => { clearTimeout(paramTimer); paramTimer = setTimeout(() => { paramTimer = null; api({ action:'params', bins:+$('#rngBins').value, trucks:+$('#rngTrucks').value, keepRunning:true }); }, 250); };
+$('#rngBins').oninput = e => { $('#outBins').textContent = e.target.value; sendParams(); };
+$('#rngTrucks').oninput = e => { $('#outTrucks').textContent = e.target.value; sendParams(); };
+$('#chkRoutes').onchange = e => showRoutes = e.target.checked;
+$('#chkCNP').onchange = e => showCNP = e.target.checked;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+  const speeds = [.5, 1, 2, 4, 8];
+  if (e.code === 'Space'){ e.preventDefault(); toggle(); }
+  else if (e.key === 's' || e.key === 'S') doStep();
+  else if (e.key === 'r' || e.key === 'R') rebuild(false);
+  else if (e.key === '+' || e.key === '='){ setSpeed(speeds[Math.min(4, speeds.indexOf(speed) + 1)]); }
+  else if (e.key === '-' || e.key === '_'){ setSpeed(speeds[Math.max(0, speeds.indexOf(speed) - 1)]); }
+});
+addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('#stage'));
+
+/* hover tooltip */
+const tip = $('#tip');
+cv.addEventListener('pointermove', e => {
+  if (!sim) return;
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, a = Math.min(1, tickAcc);
+  let best = null, bd = cs * .6;
+  const test = (px, py, o) => { const d = Math.hypot(px - mx, py - my); if (d < bd){ bd = d; best = o; } };
+  for (const b of sim.bins){ const [x, y] = binXY(b); test(cx(x), cy(y), { t:'bin', o:b }); }
+  for (const t of sim.trucks) test(t.px ?? cx(t.pos[0]), t.py ?? cy(t.pos[1]), { t:'truck', o:t });
+  test(cx(sim.landfill.pos[0]), cy(sim.landfill.pos[1]), { t:'lf', o:sim.landfill });
+  for (const p of sim.plants){ const [x, y] = plantXY(p); test(cx(x), cy(y), { t:'plant', o:p }); }
+  hover = best;
+  if (!best){ tip.style.display = 'none'; return; }
+  const row = (k, v) => `<div>${k}<b>${v}</b></div>`; let h = '';
+  if (best.t === 'bin'){ const b = best.o; h = `<h4>Bin ${b.id}</h4>${row('Fill', `${b.level}/${b.cap} (${Math.round(100 * b.level / b.cap)}%)`)}${row('Status', sim.binFull(b) ? 'Full, CFP open' : 'Filling')}${row('Contract', b.assigned ? 'Truck ' + b.assigned.id : 'none')}${row('Position', b.pos.join(', '))}`; }
+  else if (best.t === 'truck'){ const t = best.o; h = `<h4>Truck ${t.id}</h4>${row('State', STATE_META[t.state].label)}${row('Load', `${t.load}/${t.cap}`)}${row('Target', t.target ? 'Bin ' + t.target.id : t.state === ST.TO_LANDFILL ? 'Landfill' : '–')}${row('Last bid', t.lastBid ? t.lastBid.toFixed(1) : '–')}`; }
+  else if (best.t === 'lf'){ const l = best.o; h = `<h4>Landfill</h4>${row('Queue', l.queue.length)}${row('Trucks served', l.served)}${row('Received', fmt(l.received) + ' units')}${row('Rule', 'FIFO, 1 truck/tick')}`; }
+  else { const p = best.o; h = `<h4>Recycling plant ${p.id}</h4>${row('Processed', fmt(p.processed) + ' units')}${row('Intake', 'landfill diversion')}`; }
+  tip.innerHTML = h; tip.style.display = 'block';
+  tip.style.left = Math.min(r.width - 240, mx + 16) + 'px'; tip.style.top = Math.max(8, Math.min(r.height - 120, my + 12)) + 'px';
+});
+cv.addEventListener('pointerleave', () => { tip.style.display = 'none'; hover = null; });
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (sim){
+    const dSim = dt * 1000 / TICK_MS * speed;
+    // animation clock only: the backend decides when a tick happens
+    if (running){ simT += dSim; tickAcc += dSim; }
+    else if (settling){ simT += dSim; tickAcc += dSim; if (tickAcc >= 1){ tickAcc = 1; settling = false; } }
+    drawFrame(now, dt);
+  }
+  requestAnimationFrame(frame);
+}
+
+resize(); refreshButtons(); connect();
+requestAnimationFrame(frame);
+window.__app = { fx:FX, get sim(){ return sim; }, get simT(){ return simT; }, get connected(){ return connected; }, api: API, play, pause, doStep, rebuild, setSpeed };
+})();
+</script>
+</body>
+</html>
