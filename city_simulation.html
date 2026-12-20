@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart City Waste Control</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -27,7 +28,7 @@ button,input{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 
 /* ---------- top bar ---------- */
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 18px;background:var(--bar);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 16px;background:var(--bar);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:11px;margin-right:6px}
 .brand svg{flex:none}
 .brand h1{margin:0;font:600 24px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
@@ -46,7 +47,7 @@ button,input{font:inherit;color:inherit}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .slider{display:flex;align-items:center;gap:9px}
-.slider input[type=range]{width:96px;accent-color:var(--accent)}
+.slider input[type=range]{width:84px;accent-color:var(--accent)}
 .slider output{font:500 13px var(--mono);min-width:22px;text-align:right}
 .toggle{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12.5px;cursor:pointer;user-select:none}
 .toggle input{accent-color:var(--accent);width:15px;height:15px;margin:0}
@@ -65,7 +66,7 @@ button,input{font:inherit;color:inherit}
 @keyframes ping{70%{box-shadow:0 0 0 8px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
 
 /* ---------- main ---------- */
-main{display:grid;grid-template-columns:minmax(0,1fr) 450px;min-height:0}
+main{display:grid;grid-template-columns:minmax(380px,min(56vw,calc(100vh - 104px))) minmax(0,1fr);min-height:0}
 #stage{position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:14px;background:
   radial-gradient(1200px 700px at 30% 20%,#0f1c33 0,transparent 70%),var(--bg)}
 .map{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.5)}
@@ -78,19 +79,21 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 450px;min-height:0}
 .tip div{display:flex;justify-content:space-between;gap:14px;color:var(--mute)}
 .tip div b{color:var(--ink);font:500 12px var(--mono)}
 
-aside{min-height:0;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:#2a3c5e transparent}
+aside{min-height:0;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#2a3c5e transparent}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 13px}
 .card h2{margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;font:600 13px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .card h2 small{font:400 11px var(--mono);letter-spacing:.02em;text-transform:none;color:var(--dim)}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 11px 10px;position:relative;overflow:hidden}
 .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--accent))}
 .kpi .k{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .kpi .v{font:600 30px/1.1 var(--display);letter-spacing:.01em;font-variant-numeric:tabular-nums;margin-top:3px}
-.kpi .s{font:400 11px var(--mono);color:var(--dim);white-space:nowrap}
+.kpi .s{font:400 11px/1.35 var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.fleet{display:flex;flex-direction:column;gap:7px}
-.truck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:9px;background:#0e1a2e;border:1px solid #1a2a47}
+.fleet{display:flex;flex-direction:column;gap:6px}
+.truck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 10px;padding:5px 10px 6px;border-radius:9px;background:#0e1a2e;border:1px solid #1a2a47}
 .truck .dot{width:11px;height:11px;border-radius:3px;background:var(--c)}
 .truck .nm{font:600 14px var(--display);letter-spacing:.06em;text-transform:uppercase}
 .truck .nm em{font:400 11px var(--mono);font-style:normal;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:8px}
@@ -105,7 +108,7 @@ aside{min-height:0;overflow:auto;border-left:1px solid var(--line);background:va
 .bn.full{border-color:color-mix(in srgb,var(--red) 55%,transparent);box-shadow:inset 0 0 12px rgba(255,93,108,.15)}
 .auction .head{font:500 12px var(--mono);color:var(--mute);margin-bottom:8px}
 .auction .head b{color:var(--ink)}
-.bid{display:grid;grid-template-columns:84px 1fr 96px;gap:8px;align-items:center;padding:4px 0;font:500 12px var(--mono);color:var(--mute)}
+.bid{display:grid;grid-template-columns:78px minmax(20px,1fr) 116px;gap:8px;align-items:center;padding:3px 0;font:500 12px var(--mono);color:var(--mute)}
 .bid .bar{height:8px;border-radius:4px;background:#0a1322;overflow:hidden}
 .bid .bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
 .bid.win{color:var(--ink)}
@@ -113,8 +116,10 @@ aside{min-height:0;overflow:auto;border-left:1px solid var(--line);background:va
 .bid.win span:first-child::after{content:" ✓";color:var(--green)}
 .bid.no{opacity:.55}
 .bid span:last-child{text-align:right}
-.note{font:400 11px/1.5 var(--mono);color:var(--dim);margin-top:8px}
-canvas.chart{width:100%;height:150px;display:block}
+.note{font:400 11px/1.5 var(--mono);color:var(--mute);margin-top:8px}
+.wait{margin-top:8px;padding:6px 9px;border-radius:8px;background:rgba(255,93,108,.10);border:1px solid rgba(255,93,108,.28);font:400 11.5px/1.5 var(--mono);color:#ffc2c8}
+.wait.none{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.25);color:#b6ecd1}
+canvas.chart{width:100%;height:140px;display:block}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font:400 11.5px var(--mono);color:var(--mute)}
 .leg span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:middle}
 .log{height:236px;overflow:auto;font:400 12px/1.5 var(--mono);scrollbar-width:thin;scrollbar-color:#2a3c5e transparent}
@@ -129,6 +134,7 @@ canvas.chart{width:100%;height:150px;display:block}
 .legend i.sq{border-radius:3px}
 .foot{font:400 11px/1.55 var(--mono);color:var(--dim);padding:2px 2px 8px}
 
+@media (max-width:1200px){.cols{grid-template-columns:1fr}}
 @media (max-width:1000px){
   html,body{height:auto;min-height:100%}
   .app{height:auto;min-height:100%;display:block}
@@ -158,10 +164,15 @@ canvas.chart{width:100%;height:150px;display:block}
       </div>
     </div>
     <div class="slider"><label class="lbl" for="rngBins">Bins</label><input id="rngBins" type="range" min="1" max="20" value="10"><output id="outBins">10</output></div>
-    <div class="slider"><label class="lbl" for="rngTrucks">Trucks</label><input id="rngTrucks" type="range" min="1" max="10" value="4"><output id="outTrucks">4</output></div>
+    <div class="slider"><label class="lbl" for="rngTrucks">Trucks</label><input id="rngTrucks" type="range" min="1" max="10" value="6"><output id="outTrucks">6</output></div>
+    <div class="group"><span class="lbl">Truck size</span>
+      <div class="seg" id="capSeg" role="group" aria-label="Truck capacity" title="Units one truck can carry. A bin holds 100. Above 100 the load penalty starts to count.">
+        <button type="button" data-c="100" aria-pressed="true">100</button><button type="button" data-c="200" aria-pressed="false">200</button><button type="button" data-c="300" aria-pressed="false">300</button>
+      </div>
+    </div>
     <button class="btn" id="btnSeed" type="button" title="Generate a different random city">New city</button>
-    <label class="toggle"><input id="chkRoutes" type="checkbox" checked>Routes</label>
-    <label class="toggle"><input id="chkCNP" type="checkbox" checked>Bids</label>
+    <div class="group"><label class="toggle"><input id="chkRoutes" type="checkbox" checked>Routes</label>
+    <label class="toggle"><input id="chkCNP" type="checkbox" checked>Bids</label></div>
     <div class="conn bad" id="conn"><i></i><span id="connTxt">Connecting…</span></div>
     <div class="status pause" id="status"><i></i><span id="statusTxt">Ready</span></div>
   </header>
@@ -175,14 +186,17 @@ canvas.chart{width:100%;height:150px;display:block}
     </section>
     <aside>
       <div class="kpis" id="kpis"></div>
-      <section class="card auction"><h2>Latest auction <small id="aucMeta">waiting for a full bin</small></h2><div id="auction"></div><div class="note">Bid = Manhattan distance + load penalty. Lowest bid wins the contract.</div></section>
+      <div class="cols"><div class="col">
+      <section class="card auction"><h2>Latest auction <small id="aucMeta">waiting for a full bin</small></h2><div id="auction"></div><div class="wait none" id="waitBox">No bin is waiting for a truck.</div><div class="note">Bid = distance + load penalty. Lowest bid wins.</div></section>
       <section class="card"><h2>Fleet <small id="fleetMeta"></small></h2><div class="fleet" id="fleet"></div></section>
+      </div><div class="col">
       <section class="card"><h2>Smart bins <small>fill level</small></h2><div class="binsgrid" id="binsGrid"></div></section>
       <section class="card"><h2>Waste flow <small>cumulative units</small></h2><canvas class="chart" id="chartFlow"></canvas><div class="leg"><span style="--c:var(--amber)">Collected</span><span style="--c:var(--violet)">Landfilled</span><span style="--c:var(--accent)">Recycled</span></div></section>
       <section class="card"><h2>Network load <small>% of capacity</small></h2><canvas class="chart" id="chartLoad"></canvas><div class="leg"><span style="--c:var(--blue)">Avg bin fill</span><span style="--c:var(--red)">Full bins (%)</span><span style="--c:var(--violet)">Fleet load</span></div></section>
       <section class="card"><h2>Agent messages <small>newest first</small></h2><div class="log" id="log" aria-live="off"></div></section>
       <section class="card"><h2>Legend</h2><div class="legend" id="legend"></div></section>
-      <div class="foot">Every number here is streamed live from the Python Mesa model (server.py, model.py, agents.py): proactive bins raise a CFP at 80 %, trucks bid distance + load, the landfill serves one truck per tick (FIFO). Shortcuts: Space play/pause, S step, R reset, +/− speed.</div>
+      </div></div>
+      <div class="foot">Every number here is streamed live from the Python Mesa model (server.py, model.py, agents.py): bins call at 80 %, a free truck picks the call with the best utility and bids distance + load, the landfill serves one truck per tick (FIFO). Shortcuts: Space play/pause, S step, R reset, +/− speed.</div>
     </aside>
   </main>
 </div>
@@ -194,7 +208,7 @@ canvas.chart{width:100%;height:150px;display:block}
    The simulation itself runs in Python (Mesa: model.py + agents.py) behind
    server.py. This page only draws what the API sends: positions, bin
    levels, Contract Net auctions, statistics and log lines. There is no
-   simulation logic in the browser any more.
+   simulation logic in the browser.
    ===================================================================== */
 const W = 20, H = 20, SPACING = 5;
 const TICK_MS = 650;                       // wall-clock length of one tick at 1x (same value as server.py)
@@ -207,8 +221,8 @@ const qsApi = new URLSearchParams(location.search).get('api');
 const API = (qsApi ? qsApi : location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '').replace(/\/$/, '');
 
 /* =====================================================================
-   RemoteSim: the same object model the renderer always used (bins,
-   trucks, landfill, plants, events ...), but filled from API payloads.
+   RemoteSim: the objects that the renderer draws (bins, trucks, landfill,
+   plants, events ...), filled from API payloads.
    Objects are updated in place so view state (animation, display values)
    survives from tick to tick.
    ===================================================================== */
@@ -221,7 +235,7 @@ class RemoteSim {
     this.landfill = { kind:'landfill', id:city.landfillId, pos:state.landfill.pos.slice(), queue:[], served:0, received:0 };
     this.bins = state.bins.map(b => ({ kind:'bin', id:b.id, pos:b.pos.slice(), level:b.level, cap:b.cap, threshold:b.threshold, assigned:null }));
     this.trucks = state.trucks.map(t => ({ kind:'truck', id:t.id, pos:t.pos.slice(), prev:t.pos.slice(), state:t.state, load:t.load, cap:t.cap, target:null, lastBid:0, route:[] }));
-    this.stats = { collected:0, dumped:0, recycled:0, contracts:0 };
+    this.stats = { collected:0, dumped:0, recycled:0, contracts:0, overflow:0 }; this.waiting = [];
     this.events = []; this.log = []; this.lastAuction = null;
     this.history = history.slice();
     this.tick = state.tick;
@@ -246,9 +260,9 @@ class RemoteSim {
     this.landfill.queue = s.landfill.queue.map(id => this.truck(id)).filter(Boolean);
     this.landfill.served = s.landfill.served; this.landfill.received = s.landfill.received;
     for (const d of s.plants){ const p = this.plant(d.id); if (p) p.processed = d.processed; }
-    this.stats = s.stats;
+    this.stats = s.stats; this.waiting = s.waiting || [];
     const la = s.lastAuction;
-    this.lastAuction = la ? { tick:la.tick, bin:la.bin, level:la.level, winner:la.winner,
+    this.lastAuction = la ? { tick:la.tick, bin:la.bin, level:la.level, waited:la.waited, winner:la.winner,
       bids:la.bids.map(b => ({ id:b.truck, cost:b.cost, dist:b.dist, pen:b.pen })),
       declined:la.declined.map(d => ({ id:d.truck, reason:d.reason })) } : null;
   }
@@ -346,6 +360,10 @@ function buildStatic(sim){
 
   // buildings
   for (const b of sim.buildings) drawBuilding(g, b);
+  // dim the blocks: the city is the background, bins and trucks are the story
+  g.fillStyle = 'rgba(17,27,46,.60)';
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++){
+    const w = xs[i+1] - xs[i] - 1, h = ys[j+1] - ys[j] - 1; if (w > 0 && h > 0) g.fillRect((xs[i] + 1) * cs, (H - ys[j+1]) * cs, w * cs, h * cs); }
 
   // street trees on the sidewalk corners
   for (const b of sim.buildings){ if (b.kind === 'park') continue;
@@ -502,8 +520,8 @@ function drawPlants(tNow){
     // chimney smoke
     for (let k = 0; k < 3; k++){ const u = ((tNow * .35 + k / 3) % 1); ctx.fillStyle = `rgba(160,230,215,${.22 * (1 - u)})`;
       ctx.beginPath(); ctx.arc(x + w - cs * .45 + u * cs * .3, y + cs * .3 - u * cs * .55, cs * (.07 + u * .12), 0, 7); ctx.fill(); }
-    text(ctx, 'RECYCLING ' + p.id, x + w / 2, y + w * .88, { size:Math.max(8, cs * .2), color:'#9ff6e3', stroke:'rgba(5,15,20,.8)' });
-    text(ctx, p.processed + ' u', x + w / 2, y + w * .68, { size:Math.max(8, cs * .22), weight:600, color:'#d9fff7' });
+    text(ctx, 'RECYCLE ' + p.id, x + w / 2, y + w * .88, { size:Math.max(9, cs * .27), weight:600, color:'#9ff6e3', stroke:'rgba(5,15,20,.8)' });
+    text(ctx, p.processed + ' u', x + w / 2, y + w * .68, { size:Math.max(9, cs * .28), weight:600, color:'#d9fff7' });
   }
 }
 
@@ -520,10 +538,11 @@ function drawLandfill(tNow){
   for (let k = 0; k < 3; k++){ const an = tNow * (.5 + k * .13) + k * 2.1, gx = x + Math.cos(an) * cs * (.9 + k * .1), gy = y + Math.sin(an * 1.3) * cs * .6 - cs * .35;
     ctx.strokeStyle = 'rgba(235,240,250,.65)'; ctx.lineWidth = 1.2; ctx.beginPath(); const f = Math.sin(tNow * 9 + k) * 2;
     ctx.moveTo(gx - 4, gy + f); ctx.lineTo(gx, gy); ctx.lineTo(gx + 4, gy + f); ctx.stroke(); }
-  text(ctx, 'LANDFILL', x, y - w / 2 - cs * .2, { size:Math.max(8, cs * .22), color:'#ffd9a1', stroke:'rgba(5,10,20,.85)' });
-  const q = lf.queue.length;
-  rr(ctx, x - cs * .52, y + w / 2 - cs * .22, cs * 1.04, cs * .3, cs * .1); ctx.fillStyle = q ? 'rgba(255,93,108,.9)' : 'rgba(10,18,32,.92)'; ctx.fill();
-  text(ctx, `queue ${q} · ${lf.served} served`, x, y + w / 2 - cs * .07, { size:Math.max(7, cs * .17), color:q ? '#fff' : '#b6c4dc' });
+  // the sign stands inside the next block, so trucks never cover it
+  const q = lf.queue.length, sx = x + cs * .85, sy = y - cs * .85 - Math.max(cs * 1.05, 34), sw = Math.max(cs * 3.3, 124), sh = Math.max(cs * 1.05, 34);
+  rr(ctx, sx, sy, sw, sh, cs * .16); ctx.fillStyle = 'rgba(8,15,27,.92)'; ctx.fill(); ctx.strokeStyle = q ? '#ff5d6c' : 'rgba(255,178,62,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  text(ctx, 'LANDFILL', sx + sw / 2, sy + sh * .32, { size:Math.max(11, cs * .36), weight:600, color:'#ffd9a1' });
+  text(ctx, `queue ${q} · served ${lf.served}`, sx + sw / 2, sy + sh * .72, { size:Math.max(9, cs * .27), color:q ? '#ffb3bb' : '#c3d0e6' });
 }
 
 function drawRoutes(a, tNow){
@@ -541,7 +560,7 @@ function drawRoutes(a, tNow){
 function drawBins(tNow){
   for (const b of sim.bins){
     b.disp += (b.level - b.disp) * .12;
-    const r = b.disp / b.cap, [bx, by] = binXY(b), x = cx(bx), y = cy(by), rad = cs * .3, col = binColor(r), full = sim.binFull(b);
+    const r = b.disp / b.cap, [bx, by] = binXY(b), x = cx(bx), y = cy(by), rad = cs * .38, col = binColor(r), full = sim.binFull(b);
     if (full){ const p = .5 + .5 * Math.sin(tNow * 5 + b.pulse), gr = ctx.createRadialGradient(x, y, rad * .6, x, y, rad * (2.2 + p));
       gr.addColorStop(0, 'rgba(255,69,87,.55)'); gr.addColorStop(1, 'rgba(255,69,87,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, rad * 3.3, 0, 7); ctx.fill(); }
     ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 3, rad, rad * .9, 0, 0, 7); ctx.fill();
@@ -552,9 +571,9 @@ function drawBins(tNow){
     ctx.fillStyle = col; rr(ctx, x - rad * .42, y - rad * .5, rad * .84, rad * .16, 1.5); ctx.fill();
     rr(ctx, x - rad * .34, y - rad * .28, rad * .68, rad * .72, 2); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(8,14,26,.55)'; ctx.fillRect(x - rad * .12, y - rad * .15, rad * .06, rad * .45); ctx.fillRect(x + rad * .06, y - rad * .15, rad * .06, rad * .45);
-    text(ctx, 'B' + b.id, x, y + rad + cs * .17, { size:Math.max(7, cs * .19), color:'#cfdcf3', stroke:'rgba(6,12,24,.85)' });
-    if (b.assigned) text(ctx, '→T' + b.assigned.id, x, y - rad - cs * .15, { size:Math.max(7, cs * .18), color:C.amber, stroke:'rgba(6,12,24,.85)' });
-    else if (full) text(ctx, '!', x, y - rad - cs * .15, { size:Math.max(9, cs * .26), weight:700, color:'#ff7a88', stroke:'rgba(6,12,24,.85)' });
+    text(ctx, 'B' + b.id, x, y + rad + cs * .24, { size:Math.max(11, cs * .34), weight:600, color:'#ffffff', stroke:'rgba(6,12,24,.85)' });
+    if (b.assigned) text(ctx, '→T' + b.assigned.id, x, y - rad - cs * .2, { size:Math.max(10, cs * .3), weight:600, color:C.amber, stroke:'rgba(6,12,24,.85)' });
+    else if (full) text(ctx, '!', x, y - rad - cs * .2, { size:Math.max(12, cs * .42), weight:700, color:'#ff7a88', stroke:'rgba(6,12,24,.85)' });
   }
 }
 
@@ -568,10 +587,14 @@ function drawTrucks(a, tNow, dt){
     if (moving){ const dx = t.pos[0] - t.prev[0], dy = -(t.pos[1] - t.prev[1]); const tgt = Math.atan2(dy, dx); let d = tgt - t.angle; d = Math.atan2(Math.sin(d), Math.cos(d)); t.angle += d * Math.min(1, dt * 14); t.seenMove = true; }
     const ux = Math.cos(t.angle), uy = Math.sin(t.angle);
     px += -uy * cs * .15; py += ux * cs * .15;                              // keep to the right-hand lane
-    const grp = groups.get(t.pos.join(',')); if (!moving && grp.length > 1 && t.state !== ST.QUEUED){ const i = grp.indexOf(t); px += ux * (i - (grp.length - 1) / 2) * cs * .1; py += uy * (i - (grp.length - 1) / 2) * cs * .1 + (i - (grp.length - 1) / 2) * cs * .24; }
-    if (t.state === ST.QUEUED){ const i = sim.landfill.queue.indexOf(t); px += (i + 1) * cs * .15; py += cs * .7 + i * cs * .3; }
+    const grp = groups.get(t.pos.join(',')); const atLf = same(t.pos, sim.landfill.pos);
+    let ox = 0, oy = 0;
+    if (!moving && atLf && t.state !== ST.QUEUED){ const i = grp.filter(q => q.state !== ST.QUEUED).indexOf(t); ox = -cs * (1.45 + i * 1.25); }   // free trucks park beside the landfill
+    if (t.state === ST.QUEUED){ oy = cs * (1.5 + sim.landfill.queue.indexOf(t) * .85); }
+    t.ox = (t.ox || 0) + (ox - (t.ox || 0)) * Math.min(1, dt * 7); t.oy = (t.oy || 0) + (oy - (t.oy || 0)) * Math.min(1, dt * 7); px += t.ox; py += t.oy;
+    if (!moving && !atLf && grp.length > 1){ const i = grp.indexOf(t); px += ux * (i - (grp.length - 1) / 2) * cs * .1; py += uy * (i - (grp.length - 1) / 2) * cs * .1 + (i - (grp.length - 1) / 2) * cs * .24; }
     t.dispLoad += (t.load - t.dispLoad) * .1;
-    const col = STATE_META[t.state].color, L = cs * .86, Wd = cs * .42;
+    const col = STATE_META[t.state].color, L = cs * 1.08, Wd = cs * .54;
     t.px = px; t.py = py;
     // headlight beam
     if (moving && a < 1){ ctx.save(); ctx.translate(px, py); ctx.rotate(t.angle);
@@ -589,9 +612,9 @@ function drawTrucks(a, tNow, dt){
     ctx.fillStyle = '#10213a'; ctx.fillRect(L * .38, -Wd / 2 + 3, L * .1, Wd - 6);                          // windscreen
     ctx.fillStyle = '#fff6c9'; ctx.fillRect(L * .48, -Wd / 2 + 1.5, 2, 3); ctx.fillRect(L * .48, Wd / 2 - 4.5, 2, 3);
     ctx.restore();
-    text(ctx, 'T' + t.id, px, py - cs * .36, { size:Math.max(8, cs * .21), weight:600, color:'#ffffff', stroke:'rgba(6,12,24,.9)' });
-    if (t.load > 0){ const bw = cs * .62; ctx.fillStyle = 'rgba(6,12,24,.8)'; ctx.fillRect(px - bw / 2, py + cs * .3, bw, 4);
-      ctx.fillStyle = binColor(t.dispLoad / t.cap * .85); ctx.fillRect(px - bw / 2, py + cs * .3, bw * t.dispLoad / t.cap, 4); }
+    text(ctx, 'T' + t.id, px, py - cs * .5, { size:Math.max(11, cs * .34), weight:600, color:'#ffffff', stroke:'rgba(6,12,24,.9)' });
+    if (t.load > 0){ const bw = cs * .8; ctx.fillStyle = 'rgba(6,12,24,.8)'; ctx.fillRect(px - bw / 2, py + cs * .36, bw, 5);
+      ctx.fillStyle = binColor(t.dispLoad / t.cap * .85); ctx.fillRect(px - bw / 2, py + cs * .36, bw * t.dispLoad / t.cap, 5); }
     if (moving && a < 1 && Math.random() < .25) FX.parts.push({ t0:simT, delay:0, dur:.6, from:[x0 - ux * .4, y0 + uy * .4], to:[x0 - ux * .6, y0 + uy * .6 + .2], arc:0, color:'rgba(160,175,200,.35)', size:2, shape:'dot', fade:true });
   }
 }
@@ -649,18 +672,17 @@ function drawCnpLines(a){
 function drawCnpBubbles(a){
   for (const c of FX.cnp){
     const u = simT - c.t0, B = binXY(c.e.bin), bx = cx(B[0]), by = cy(B[1]);
-    if (u < 1.0){ chip('CFP', bx, by - cs * .78, '#2b6cb8', '#ffffff', Math.min(1, u * 4) * (u > .8 ? (1 - u) / .2 : 1)); }
-    if (!c.e.winner && u < 1.8) chip('NO BIDS', bx, by - cs * .78, '#9b2c3a', '#fff', Math.min(1, u * 4));
+    if (u < 1.0){ chip('CFP', bx, by - cs * .95, '#2b6cb8', '#ffffff', Math.min(1, u * 4) * (u > .8 ? (1 - u) / .2 : 1)); }
+    if (!c.e.winner && u < 1.8) chip('NO BIDS', bx, by - cs * .95, '#9b2c3a', '#fff', Math.min(1, u * 4));
     if (u < .45 || u > 2.1) continue;
     const fade = u > 1.7 ? Math.max(0, 1 - (u - 1.7) / .4) : Math.min(1, (u - .45) * 5);
     for (const b of c.e.bids){ const [tx, ty] = cnpPos(b.truck, a), win = c.e.winner === b.truck;
-      chip(b.cost.toFixed(1), tx, ty - cs * .72, win && u > 1 ? '#1f9e6a' : '#8a6a1f', '#fff', fade * (win || u < 1.1 ? 1 : .45), win && u > 1 ? 1.15 : 1); }
-    for (const d of c.e.declined){ const [tx, ty] = cnpPos(sim.trucks.find(t => t.id === d.truck.id), a); chip(d.reason, tx, ty - cs * .72, '#3a4660', '#c3cde0', fade * .8, .9); }
-    if (c.e.winner && u > 1 && u < 2){ const [tx, ty] = cnpPos(c.e.winner, a); chip('AWARDED', tx, ty - cs * 1.05, '#1f9e6a', '#fff', Math.min(1, (u - 1) * 5) * (u > 1.7 ? (2 - u) / .3 : 1)); }
+      chip(b.pen ? `${b.dist}+${b.pen}` : b.cost.toFixed(1), tx, ty - cs * .98, win && u > 1 ? '#1f9e6a' : '#8a6a1f', '#fff', fade * (win || u < 1.1 ? 1 : .45), win && u > 1 ? 1.15 : 1); }
+    if (c.e.winner && u > 1 && u < 2){ const [tx, ty] = cnpPos(c.e.winner, a); chip('AWARDED', tx, ty - cs * 1.45, '#1f9e6a', '#fff', Math.min(1, (u - 1) * 5) * (u > 1.7 ? (2 - u) / .3 : 1)); }
   }
 }
 function chip(s, x, y, bg, fg, alpha, sc = 1){
-  ctx.save(); ctx.globalAlpha = alpha; ctx.font = mono(Math.max(8, cs * .2 * sc), 600); const w = ctx.measureText(s).width + cs * .28, h = cs * .3 * sc;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = mono(Math.max(11, cs * .3 * sc), 600); const w = ctx.measureText(s).width + cs * .34, h = Math.max(15, cs * .44 * sc);
   rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y + .5); ctx.restore();
 }
@@ -670,12 +692,13 @@ function chip(s, x, y, bg, fg, alpha, sc = 1){
    ===================================================================== */
 const KPI_DEF = [
   { id:'collected', k:'Collected', c:'var(--amber)' }, { id:'dumped', k:'Landfilled', c:'var(--violet)' },
-  { id:'recycled', k:'Recycled', c:'var(--accent)' }, { id:'contracts', k:'CNP contracts', c:'var(--blue)' },
-  { id:'full', k:'Full bins', c:'var(--red)' }, { id:'util', k:'Fleet load', c:'var(--green)' }
+  { id:'recycled', k:'Recycled', c:'var(--accent)' }, { id:'overflow', k:'Overflow', c:'#ff8a5c' },
+  { id:'contracts', k:'CNP contracts', c:'var(--blue)' },
+  { id:'full', k:'Full bins', c:'var(--red)' }, { id:'wait', k:'Longest wait', c:'#ffd678' }, { id:'util', k:'Fleet load', c:'var(--green)' }
 ];
 $('#kpis').innerHTML = KPI_DEF.map(d => `<div class="kpi" style="--c:${d.c}"><div class="k">${d.k}</div><div class="v" id="kv-${d.id}">0</div><div class="s" id="ks-${d.id}">&nbsp;</div></div>`).join('');
 $('#legend').innerHTML = [
-  ['#34d399','Bin, low fill',''], ['#fbbf24','Bin, filling',''], ['#ff4457','Bin full, awaiting truck',''],
+  ['#34d399','Bin, low fill',''], ['#fbbf24','Bin, filling',''], ['#ff4457','Bin full (80% or more)',''],
   ['#4aa3ff','Truck idle','sq'], ['#ffa43a','Truck heading to bin','sq'], ['#a98bff','Truck heading to landfill','sq'],
   ['#8a96ad','Truck queued at landfill','sq'], ['#2dd4b4','Recycling plant','sq']
 ].map(([c, t, s]) => `<span style="--c:${c}"><i class="${s}"></i>${t}</span>`).join('');
@@ -695,7 +718,12 @@ function updateDash(){
   set('dumped', fmt(st.dumped), `${sim.landfill.served} truck loads`);
   set('recycled', fmt(st.recycled), st.dumped ? Math.round(100 * st.recycled / st.dumped) + '% diverted' : 'diversion 35%');
   set('contracts', fmt(st.contracts), 'tasks awarded');
-  set('full', `${full}/${nb}`, full ? 'awaiting service' : 'all under 80%');
+  const wt = sim.waiting;
+  set('overflow', fmt(st.overflow), 'units lost');
+  set('full', `${full}/${nb}`, full ? `${wt.length} waiting, ${full - wt.length} on the way` : 'all under 80%');
+  set('wait', wt.length ? wt[0].wait : 0, wt.length ? `steps, bin ${wt[0].id}` : 'no bin waiting');
+  const wb = $('#waitBox'); wb.className = 'wait' + (wt.length ? '' : ' none');
+  wb.textContent = wt.length ? 'Waiting for a free truck: ' + wt.slice(0, 5).map(w => `B${w.id} (${w.wait})`).join(', ') + (wt.length > 5 ? ` +${wt.length - 5}` : '') : 'No bin is waiting for a truck.';
   set('util', Math.round(100 * load / cap) + '%', `${fmt(load)}/${fmt(cap)} units`);
   $('#hudTick').textContent = sim.tick;
   $('#fleetMeta').textContent = `${sim.trucks.filter(t => t.state !== ST.IDLE).length}/${sim.trucks.length} active`;
@@ -716,12 +744,12 @@ function updateDash(){
     const mx = Math.max(1, ...a.bids.map(b => b.cost));
     const rows = [...a.bids].sort((p, q) => p.cost - q.cost).map(b => `<div class="bid ${a.winner === b.id ? 'win' : ''}"><span>Truck ${b.id}</span><div class="bar"><i style="width:${Math.max(6, 100 * b.cost / mx)}%"></i></div><span>${b.cost.toFixed(1)} <small>(${b.dist}+${b.pen})</small></span></div>`)
       .concat(a.declined.map(d => `<div class="bid no"><span>Truck ${d.id}</span><div class="bar"></div><span>${d.reason}</span></div>`));
-    $('#auction').innerHTML = `<div class="head">Bin <b>${a.bin}</b> at ${a.level}/100 called for proposals${a.winner ? '' : ', <b style="color:var(--red)">no truck could bid</b>'}</div>` + rows.join('');
+    $('#auction').innerHTML = `<div class="head">Bin <b>${a.bin}</b> at ${a.level}/100 called for proposals${a.waited ? `, waited <b>${a.waited}</b> steps` : ''}</div>` + rows.join('');
   } else { $('#auction').innerHTML = '<div class="note">No auction yet. Bins call for trucks once they pass 80% full.</div>'; }
   drawCharts();
 }
 
-const TAGS = { CFP:'var(--blue)', BID:'var(--amber)', AWARD:'var(--green)', LOAD:'#ffa43a', FULL:'var(--violet)', QUEUE:'var(--grey)', DUMP:'var(--violet)', RECYC:'var(--accent)', WARN:'var(--red)' };
+const TAGS = { CFP:'var(--blue)', BID:'var(--amber)', AWARD:'var(--green)', REJECT:'var(--red)', LOAD:'#ffa43a', FULL:'var(--violet)', QUEUE:'var(--grey)', DUMP:'var(--violet)', RECYC:'var(--accent)', WARN:'var(--red)' };
 function pushLog(){
   if (!sim.log.length) return;
   const box = $('#log');
@@ -802,7 +830,7 @@ async function api(body){
 }
 function applyStatus(st){
   running = st.running; started = st.started; speed = st.speed; backend = st.backend; serverVersion = st.version;
-  if (st.params && !paramTimer){ $('#rngBins').value = st.params.bins; $('#outBins').textContent = st.params.bins; $('#rngTrucks').value = st.params.trucks; $('#outTrucks').textContent = st.params.trucks; seed = st.params.seed; }
+  if (st.params && !paramTimer){ $('#rngBins').value = st.params.bins; $('#outBins').textContent = st.params.bins; $('#rngTrucks').value = st.params.trucks; $('#outTrucks').textContent = st.params.trucks; document.querySelectorAll('#capSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.c === st.params.capacity))); seed = st.params.seed; }
   refreshButtons();
 }
 const play = () => api({ action:'play' });
@@ -859,6 +887,7 @@ $('#btnReset').onclick = () => rebuild(false);
 $('#btnSeed').onclick = async () => { await api({ action:'newcity', keepRunning:true }); if (!running) play(); };
 $('#speedSeg').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); };
 const sendParams = () => { clearTimeout(paramTimer); paramTimer = setTimeout(() => { paramTimer = null; api({ action:'params', bins:+$('#rngBins').value, trucks:+$('#rngTrucks').value, keepRunning:true }); }, 250); };
+$('#capSeg').onclick = e => { const b = e.target.closest('button'); if (b) api({ action:'params', capacity:+b.dataset.c, keepRunning:true }); };
 $('#rngBins').oninput = e => { $('#outBins').textContent = e.target.value; sendParams(); };
 $('#rngTrucks').oninput = e => { $('#outTrucks').textContent = e.target.value; sendParams(); };
 $('#chkRoutes').onchange = e => showRoutes = e.target.checked;
@@ -889,7 +918,7 @@ cv.addEventListener('pointermove', e => {
   hover = best;
   if (!best){ tip.style.display = 'none'; return; }
   const row = (k, v) => `<div>${k}<b>${v}</b></div>`; let h = '';
-  if (best.t === 'bin'){ const b = best.o; h = `<h4>Bin ${b.id}</h4>${row('Fill', `${b.level}/${b.cap} (${Math.round(100 * b.level / b.cap)}%)`)}${row('Status', sim.binFull(b) ? 'Full, CFP open' : 'Filling')}${row('Contract', b.assigned ? 'Truck ' + b.assigned.id : 'none')}${row('Position', b.pos.join(', '))}`; }
+  if (best.t === 'bin'){ const b = best.o; h = `<h4>Bin ${b.id}</h4>${row('Fill', `${b.level}/${b.cap} (${Math.round(100 * b.level / b.cap)}%)`)}${row('Status', b.assigned ? 'Truck coming' : sim.binFull(b) ? 'Full, waiting' : 'Filling')}${row('Contract', b.assigned ? 'Truck ' + b.assigned.id : 'none')}${row('Position', b.pos.join(', '))}`; }
   else if (best.t === 'truck'){ const t = best.o; h = `<h4>Truck ${t.id}</h4>${row('State', STATE_META[t.state].label)}${row('Load', `${t.load}/${t.cap}`)}${row('Target', t.target ? 'Bin ' + t.target.id : t.state === ST.TO_LANDFILL ? 'Landfill' : '–')}${row('Last bid', t.lastBid ? t.lastBid.toFixed(1) : '–')}`; }
   else if (best.t === 'lf'){ const l = best.o; h = `<h4>Landfill</h4>${row('Queue', l.queue.length)}${row('Trucks served', l.served)}${row('Received', fmt(l.received) + ' units')}${row('Rule', 'FIFO, 1 truck/tick')}`; }
   else { const p = best.o; h = `<h4>Recycling plant ${p.id}</h4>${row('Processed', fmt(p.processed) + ' units')}${row('Intake', 'landfill diversion')}`; }

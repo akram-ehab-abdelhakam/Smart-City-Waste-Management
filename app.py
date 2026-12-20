@@ -1,7 +1,7 @@
 """
 app.py
 ======
-Task 7 - Solara Visualization (control-room edition)
+Optional Solara dashboard (control-room look)
 
 Browser front-end for the Smart City Waste Management simulation:
 
@@ -85,18 +85,14 @@ MUTED = "#8497b6"
 TRUCK_COLORS = {
     TruckAgent.IDLE: "#4aa3ff",
     TruckAgent.TO_BIN: "#ffa43a",
-    TruckAgent.COLLECTING: "#fdd835",
     TruckAgent.TO_LANDFILL: "#a98bff",
     TruckAgent.QUEUED: "#8a96ad",
-    TruckAgent.DUMPING: "#ab47bc",
 }
 TRUCK_LABELS = {
     TruckAgent.IDLE: "Idle",
     TruckAgent.TO_BIN: "To bin",
     TruckAgent.TO_LANDFILL: "To landfill",
     TruckAgent.QUEUED: "Queued",
-    TruckAgent.COLLECTING: "Collecting",
-    TruckAgent.DUMPING: "Dumping",
 }
 BUILDING_COLORS = {
     "house": ["#c4685a", "#bd8a52", "#6f93b8", "#8f7fbd"],

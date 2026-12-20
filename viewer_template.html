@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart City Waste Management - 3D Simulation</title>
+<style>
+:root{--bg:#0a120e;--s1:#101c16;--s2:#15261d;--bd:#223a2d;--tx:#eaf4ee;--mu:#93b3a0;--gr:#4caf50;--gr2:#81c784;--or:#fb8c00;--am:#f9a825;--rd:#ef5350;--bl:#42a5f5}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Calibri,Arial,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:0 18px;height:60px;flex:none;border-bottom:1px solid var(--bd);background:#0c1712}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#43a047,#1b5e20);display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;box-shadow:0 0 18px #43a04755}
+header h1{font-size:18px;margin:0;font-weight:700;line-height:1.1}header .sub{color:var(--mu);font-size:12px;margin-top:2px}
+.sp{flex:1}
+.seg{display:flex;gap:3px;background:#08100c;padding:3px;border-radius:11px;border:1px solid var(--bd)}
+.seg button{border:0;background:transparent;color:var(--mu);padding:7px 13px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:#fff}.seg button.on{background:var(--gr);color:#fff}
+.seg.or button.on{background:#e65100}
+.lbl{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin-right:-6px}
+button.ib{background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;height:36px;padding:0 13px;font-size:13px;font-weight:600;cursor:pointer}
+button.ib:hover{background:#1d3328}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:0}
+#stage{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;padding:12px 8px 12px 12px}
+#views{flex:1;min-height:0;display:flex;gap:10px}
+.view{position:relative;flex:1;min-width:0;min-height:260px;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--bd)}
+.view canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.view.t{border-top:3px solid var(--or)}.view.s{border-top:3px solid var(--gr)}
+.cap{position:absolute;left:12px;top:12px;padding:7px 13px;border-radius:11px;background:#08100ccc;border:1px solid #ffffff1f;pointer-events:none;backdrop-filter:blur(4px)}
+.cap b{font-size:14px;letter-spacing:.05em}.cap.t b{color:#ffb74d}.cap.s b{color:#a5d6a7}.cap small{display:block;color:#c3d9cb;font-size:11.5px;margin-top:1px}
+.clk{position:absolute;right:12px;top:12px;padding:7px 13px;border-radius:11px;font-size:13px;font-weight:700;background:#08100ccc;border:1px solid #ffffff1f;pointer-events:none}
+.hud{position:absolute;left:12px;top:70px;display:flex;gap:6px;pointer-events:none}
+.hud div{background:#08100ccc;border:1px solid #ffffff1f;border-radius:10px;padding:5px 10px;font-size:10.5px;color:#b9d2c1;text-transform:uppercase;letter-spacing:.05em;min-width:74px}
+.hud b{display:block;font-size:19px;color:#fff;letter-spacing:0;text-transform:none}
+.nar{position:absolute;left:12px;right:12px;bottom:12px;background:#08100cd9;border:1px solid #ffffff22;border-radius:13px;padding:10px 14px;font-size:15px;line-height:1.4;min-height:58px;backdrop-filter:blur(5px);pointer-events:none}
+.nar .tag2{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:8px;color:#fff;letter-spacing:.05em;vertical-align:1px}
+.chips{position:absolute;left:12px;right:12px;bottom:80px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none}
+.chip{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#08100ccc;border:1px solid #ffffff22;color:#a9c4b3;transition:.25s;font-weight:600}
+.chip.on{background:var(--gr);color:#fff;border-color:var(--gr);box-shadow:0 0 16px #4caf5099}
+.tipv{position:absolute;pointer-events:none;background:#08100cee;border:1px solid #2c4a3a;border-radius:9px;padding:7px 11px;font-size:12.5px;display:none;z-index:5;line-height:1.5}
+#intro{position:absolute;inset:0;background:#050b08d9;backdrop-filter:blur(6px);display:grid;place-items:center;z-index:20;padding:20px}
+#intro .box{max-width:620px;background:var(--s1);border:1px solid #2b6b45;border-radius:20px;padding:26px 30px;box-shadow:0 20px 70px #000a}
+#intro h2{margin:0 0 4px;font-size:25px}#intro .lead{color:var(--mu);margin:0 0 18px;font-size:14.5px}
+#intro .row{display:flex;gap:14px;margin:13px 0}#intro .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gr);display:grid;place-items:center;font-weight:800}
+#intro .row b{display:block;font-size:15px;margin-bottom:2px}#intro .row span{color:#c3d9cb;font-size:14px;line-height:1.45}
+#intro .go{display:flex;gap:10px;margin-top:20px;align-items:center}
+button.big{background:var(--gr);border:0;color:#fff;font-size:16px;font-weight:700;padding:12px 24px;border-radius:12px;cursor:pointer}button.big:hover{background:#5cb860}
+aside{overflow:auto;padding:12px 12px 12px 4px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:15px;padding:13px 15px}
+.card h2{margin:0 0 9px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:700;display:flex;align-items:center;gap:8px}
+.goal{background:linear-gradient(135deg,#153524,#0f2219);border-color:#2b6b45}
+.goal p{margin:0;font-size:14.5px;line-height:1.5}.goal b{color:#a5d6a7}
+.lg{display:flex;gap:12px;font-size:11.5px;color:var(--mu);margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.m{padding:7px 0;border-top:1px solid #1a2d23}.m:first-of-type{border-top:0}
+.mn{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;margin-bottom:5px}.mn small{color:var(--mu);font-weight:500;font-size:11px}
+.bb{position:relative;height:16px;background:#0b1510;border-radius:5px;margin-bottom:3px;overflow:hidden}
+.bb i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .35s}
+.bb i.t{background:#e65100aa}.bb i.s{background:#2e7d32cc}.bb.win i.t{background:#fb8c00}.bb.win i.s{background:#66bb6a}
+.bb span{position:absolute;right:7px;top:0;line-height:16px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.bb.win span::after{content:" ✓";color:#fff}
+.verdict{margin-top:9px;font-size:12.5px;color:#cfe8d6;line-height:1.5;padding:9px 11px;background:#0c1712;border-radius:10px;border:1px solid #1d3328}
+.stabs{display:flex;gap:4px;margin-bottom:10px}.stabs button{flex:1;border:1px solid var(--bd);background:#0a120e;color:var(--mu);padding:7px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer}
+.stabs button.on{background:#1d4a31;color:#fff;border-color:#2b6b45}
+.pane{display:none;height:238px;overflow:auto}.pane.on{display:block}
+label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);margin:9px 0 3px}label b{color:var(--tx);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--gr)}
+#log{font-size:11.5px;line-height:1.45;font-family:Consolas,monospace}#log div{padding:2px 6px;border-left:3px solid transparent;margin-bottom:2px}
+canvas#chart{width:100%;height:120px;display:block}
+.hint{color:var(--mu);font-size:11.5px;margin-top:8px;line-height:1.45}
+#bar{flex:none;display:flex;align-items:center;gap:10px;padding:0 18px;height:62px;border-top:1px solid var(--bd);background:#0c1712}
+button.pl{background:var(--gr);border:0;color:#fff;font-size:15px;font-weight:700;border-radius:11px;height:40px;padding:0 24px;cursor:pointer;min-width:104px}button.pl:hover{background:#5cb860}
+#scrub{flex:1;min-width:120px;accent-color:var(--gr)}
+#err{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;background:#7f1d1d;border:1px solid #ef5350;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:50;display:none;max-width:80%}
+
+.hud small{display:block;font-size:10.5px;color:#ffb74d;text-transform:none;letter-spacing:0;margin-top:1px}
+.dt{display:inline-block;background:#1b3d29;border:1px solid #2f7a4b;color:#b9f0cc;border-radius:6px;padding:0 6px;margin-left:6px;font-weight:700}
+.pf{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:5px;padding:1px 5px;margin-right:5px;color:#08120c}
+.who{color:#cfe8d6;font-weight:700}
+body.simple header .seg,body.simple header .lbl,body.simple #bHelp{display:none}
+body.simple main{grid-template-columns:1fr}body.simple aside{display:none}
+body.simple #vB{display:none!important}
+body.simple #stage{padding:12px}
+body.simple #scrub,body.simple #bStep,body.simple #bBack,body.simple #cam,body.simple #camlbl,body.simple #spd button[data-s="4"]{display:none}
+body.simple .hud{top:12px;left:12px}body.simple .hud div{min-width:110px;padding:8px 14px;font-size:11.5px}body.simple .hud b{font-size:30px}body.simple .hud small{font-size:13px}
+body.simple .cap,body.simple .clk{display:none}
+body.simple .nar{font-size:19px;min-height:66px;padding:14px 18px}
+body.simple .chip{font-size:13px;padding:7px 13px}
+body.simple .chips{bottom:96px}
+body.simple #bar{justify-content:center}
+body.simple .view.s{border-top:1px solid var(--bd)}
+#tp{display:none;position:absolute;right:12px;top:12px;width:300px;background:#08100cdd;border:1px solid #ffffff22;border-radius:13px;padding:11px 13px;backdrop-filter:blur(5px);pointer-events:none}
+body.cmp .chips{display:none}body.simple #tp{display:none}body.simple .chips{display:none}
+#tp h3{margin:0 0 7px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#93b3a0}
+#tp .tr{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:5px 0}#tp .tr i{width:11px;height:11px;border-radius:3px;flex:none}#tp .tr b{flex:none;width:62px}#tp .tr span{color:#d3e6da}
+#tp .lgd{margin-top:9px;padding-top:9px;border-top:1px solid #ffffff1c;font-size:12px;color:#b9d2c1;line-height:1.7}#tp .lgd i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+#about{position:fixed;inset:0;background:#050b08d9;backdrop-filter:blur(6px);display:none;place-items:center;z-index:30;padding:20px}
+#about .box{max-width:600px;background:var(--s1);border:1px solid #2b6b45;border-radius:20px;padding:24px 28px}
+#about h2{margin:0 0 12px;font-size:22px}#about p{margin:9px 0;color:#d3e6da;font-size:14.5px;line-height:1.55}#about b{color:#a5d6a7}
+@media(max-width:1050px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}#views{min-height:560px;flex-direction:column}aside{overflow:visible}}
+</style></head><body class="simple">
+<header><div class="logo">SC</div><div><h1>Smart City Waste Management</h1><div class="sub">Bins and trucks are agents. They negotiate, with no central boss.</div></div><div class="sp"></div>
+<span class="lbl">View</span><div class="seg" id="tabs"><button data-m="compare" class="on">Compare</button><button data-m="smart">Smart</button><button data-m="base">Traditional</button></div>
+<span class="lbl">Bins fill</span><div class="seg" id="pat"><button data-p="uneven" class="on">Unevenly</button><button data-p="even">Evenly</button></div>
+<button class="ib" id="bAbout">About the numbers</button><button class="ib" id="bHelp">What is this?</button><button class="ib" id="bDetails">Show details</button><button class="ib" id="bFull">Fullscreen</button></header>
+<main>
+<section id="stage">
+ <div id="views">
+  <div class="view t" id="vB"><div class="cap t"><b>TRADITIONAL</b><small>fixed routes, full bin or not</small></div><div class="clk" id="clkB"></div><div class="hud" id="hudB"></div><div class="nar" id="nB"></div><div class="tipv" id="tipB"></div></div>
+  <div class="view s" id="vS"><div class="cap s"><b>SMART SYSTEM</b><small>agents negotiate (Contract Net Protocol)</small></div><div class="clk" id="clkS"></div><div class="hud" id="hudS"></div>
+   <div id="tp"><h3>What the trucks are doing</h3><div id="tpl"></div><div class="lgd"><div><i style="background:#ef5350"></i>Red light on a bin = it is full and asks for a truck</div><div><i style="background:#42a5f5"></i>Colored light = that truck is on its way to it</div><div><i style="background:#8d6e63"></i>Brown area = landfill, trucks empty there</div></div></div>
+   <div class="chips" id="chips"><span class="chip" data-c="0">1 Bin is 80% full</span><span class="chip" data-c="1">2 It asks (CFP)</span><span class="chip" data-c="2">3 Trucks bid</span><span class="chip" data-c="3">4 Lowest wins</span><span class="chip" data-c="4">5 Collect and dump</span></div>
+   <div class="nar" id="nS"></div><div class="tipv" id="tipS"></div></div>
+ </div>
+ <div id="intro"><div class="box"><h2>Smart waste collection</h2><p class="lead">Bins and trucks talk to each other. No boss.</p>
+  <div class="row"><div class="n">1</div><div><b>A bin gets full</b><span>It asks the trucks for help.</span></div></div>
+  <div class="row"><div class="n">2</div><div><b>Trucks make an offer</b><span>The best offer wins, and that truck goes.</span></div></div>
+  <div class="row"><div class="n">3</div><div><b>Watch the numbers</b><span>The smart system never drives to a nearly empty bin.</span></div></div>
+  <div class="go"><button class="big" id="bGo">Start the simulation</button><span class="hint" style="margin:0">Drag to rotate, scroll to zoom.</span></div></div></div>
+</section>
+<aside>
+ <div class="card goal"><h2>The goal</h2><p>Collect waste <b>only when and where it is needed</b>: <b>no wasted trips</b>, <b>less driving</b> in most setups, and <b>no central controller</b>.</p></div>
+ <div class="card"><h2>Scoreboard <span class="lg"><span><i style="background:#fb8c00"></i>Traditional</span><span><i style="background:#66bb6a"></i>Smart</span></span></h2><div id="score"></div><div class="verdict" id="verdict"></div></div>
+ <div class="card"><div class="stabs" id="stabs"><button data-t="ctl" class="on">Controls</button><button data-t="cht">Chart</button><button data-t="log">Messages</button></div>
+  <div class="pane on" id="p-ctl">
+   <label>Number of bins <b id="vBins"></b></label><input type="range" id="sBins">
+   <label>Number of trucks <b id="vTrucks"></b></label><input type="range" id="sTrucks">
+   <div class="hint">Drag the 3D view to rotate, scroll to zoom, hover a bin or truck for details. Keys: Space = start/pause, arrows = step, R = reset, F = fullscreen. The day and night clock is only visual.</div></div>
+  <div class="pane" id="p-cht"><canvas id="chart"></canvas><div class="hint">Number of bins that are 80% full or more, over time. Lower is better.</div></div>
+  <div class="pane" id="p-log"><div id="log"></div></div></div>
+</aside>
+</main>
+<div id="bar">
+ <button class="pl" id="bPlay">Start</button><button class="ib" id="bStep">Step</button><button class="ib" id="bBack">Back</button><button class="ib" id="bReset">Reset</button>
+ <input type="range" id="scrub" min="0" max="0" value="0">
+ <span class="lbl">Speed</span><div class="seg" id="spd"><button data-s="0.25">Step by step</button><button data-s="0.6" class="on">Slow</button><button data-s="1.5">Normal</button><button data-s="4">Fast</button></div>
+ <span class="lbl" id="camlbl">Camera</span><div class="seg or" id="cam"><button id="cOver">Overview</button><button id="cTop">Top</button><button id="cFol">Follow truck</button></div>
+</div>
+<div id="about"><div class="box"><h2>Are these numbers real?</h2>
+<p><b>Yes.</b> They are real outputs of our own Python model (agents.py and model.py, built with Mesa). We ran it for 240 steps and saved every step inside this page. Nothing is downloaded and <b>no API is needed</b>.</p>
+<p><b>What is simulated:</b> bins fill at a fixed speed (2 units per step, or 1 to 6 in the uneven mode), a truck holds 100 units, and one step is about 12 minutes on the clock. These are assumptions, like in any simulation.</p>
+<p><b>In a real city:</b> bins with sensors would send their fill level through an API, and our agents would read it instead of the simulated fill. That is future work.</p>
+<div class="go" style="margin-top:16px"><button class="big" id="aboutOk">Got it</button></div></div></div>
+<div id="err"></div>
+<script>/*__THREE__*/</script>
+<script>
+const DATA=__DATA__;
+const G=DATA.grid,SP=DATA.spacing,C=2,DAY=120;
+const STATES=["idle","to_bin","collecting","to_landfill","queued","dumping"];
+const SCOL={idle:"#42a5f5",to_bin:"#ffa726",collecting:"#ffee58",to_landfill:"#ab47bc",queued:"#90a4ae",dumping:"#ce93d8"};
+const SNAME={idle:"idle",to_bin:"going to bin",collecting:"collecting",to_landfill:"to landfill",queued:"in queue",dumping:"dumping"};
+const TCOL=[0x1e88e5,0xfb8c00,0x8e24aa,0x00897b,0xe53935,0x7cb342,0xd81b60,0xfdd835];
+const $=id=>document.getElementById(id);
+const S={pattern:"uneven",mode:"compare",cur:0,goal:0,playing:false,speed:0.6,sc:null,N:0,bi:0,ti:0,follow:-1};
+const wx=gx=>(gx+.5-G/2)*C, wz=gy=>(G/2-gy-.5)*C;
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+function radialTex(inner,outer){const c=cv(64,64),x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,inner);g.addColorStop(1,outer);x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+function mixColor(a,b,t){return new THREE.Color(a).lerp(new THREE.Color(b),clamp(t,0,1))}
+function hourOf(c){return (8+(c/DAY)*24)%24}
+function nightOf(h){if(h>=20||h<5)return 1;if(h<7)return (7-h)/2;if(h<18)return 0;return (h-18)/2}
+function pad(n){return String(n).padStart(2,"0")}
+function clockText(c){const h=hourOf(c),day=1+Math.floor((8+(c/DAY)*24)/24);return `Day ${day}  ${pad(Math.floor(h))}:${pad(Math.floor((h%1)*60))}`}
+function roundRect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+function makeLabel(w=1.7,h=.62){const c=cv(256,92),t=new THREE.CanvasTexture(c),m=new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}),s=new THREE.Sprite(m);s.scale.set(w,h,1);s.renderOrder=10;
+  s.userData.set=(text,col,txtCol)=>{if(s.userData.k===text+col)return;s.userData.k=text+col;const x=c.getContext("2d");x.clearRect(0,0,256,92);x.fillStyle="rgba(8,16,12,.86)";roundRect(x,6,8,244,70,22);x.fill();x.lineWidth=5;x.strokeStyle=col;x.stroke();x.fillStyle=txtCol||"#fff";let fs=50;x.font=`bold ${fs}px Segoe UI,Arial`;while(x.measureText(text).width>222&&fs>16){fs-=2;x.font=`bold ${fs}px Segoe UI,Arial`}x.textAlign="center";x.textBaseline="middle";x.fillText(text,128,45);t.needsUpdate=true};return s}
+function facade(wall,seed){const r=mulberry(seed),c=cv(128,128),x=c.getContext("2d"),e=cv(128,128),y=e.getContext("2d");
+  x.fillStyle=wall;x.fillRect(0,0,128,128);y.fillStyle="#000";y.fillRect(0,0,128,128);
+  for(let f=0;f<4;f++)for(let k=0;k<4;k++){const a=k*32+6,b=f*32+7,g=x.createLinearGradient(a,b,a,b+18);g.addColorStop(0,"#6f93b3");g.addColorStop(1,"#1d2c3c");x.fillStyle=g;x.fillRect(a,b,20,18);x.fillStyle="rgba(255,255,255,.28)";x.fillRect(a,b,20,3);if(r()<.55){y.fillStyle="#ffd98a";y.fillRect(a,b,20,18)}}
+  x.fillStyle="rgba(0,0,0,.14)";for(let f=0;f<4;f++)x.fillRect(0,f*32+28,128,3);
+  const t1=new THREE.CanvasTexture(c),t2=new THREE.CanvasTexture(e);[t1,t2].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4});return [t1,t2]}
+const WALLS=["#d7ccc8","#b0bec5","#cfd8dc","#bcaaa4","#a1887f","#90a4ae","#e0d6c8","#c5cae9"];
+const FAC=WALLS.map((w,i)=>facade(w,i*31+5));
+const GEO={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,14),cone:new THREE.ConeGeometry(1,1,12),cone4:new THREE.ConeGeometry(1,1,4),sph:new THREE.SphereGeometry(1,14,10)};
+GEO.cone4.rotateY(Math.PI/4);
+const MAT={};function mat(c,o={}){const k=c+JSON.stringify(o);return MAT[k]||(MAT[k]=new THREE.MeshStandardMaterial({color:c,roughness:.85,metalness:0,...o}))}
+function mesh(g,m,x,y,z,sx,sy,sz,cast=true,recv=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=cast;o.receiveShadow=recv;return o}
+
+/* ---------------- the 3D world ---------------- */
+class World{
+  constructor(host,kind){
+    this.host=host;this.kind=kind;this.sc=null;this.nightMats=[];this.lampHeads=[];this.pools=[];this.gulls=[];
+    this.r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});this.r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+    this.r.shadowMap.enabled=true;this.r.shadowMap.type=THREE.PCFSoftShadowMap;host.insertBefore(this.r.domElement,host.firstChild);
+    this.scene=new THREE.Scene();this.scene.fog=new THREE.Fog(0x9ec9ee,70,170);this.cam=new THREE.PerspectiveCamera(42,1,.5,400);
+    this.hemi=new THREE.HemisphereLight(0xcfe8ff,0x4a5a3a,.7);this.scene.add(this.hemi);
+    this.sun=new THREE.DirectionalLight(0xfff1d6,1.1);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1536,1536);
+    const sc=this.sun.shadow.camera;sc.left=-30;sc.right=30;sc.top=30;sc.bottom=-30;sc.near=1;sc.far=120;this.sun.shadow.bias=-.0006;this.scene.add(this.sun,this.sun.target);
+    this.dyn=new THREE.Group();this.scene.add(this.dyn);this.pick=[];
+    this.buildStatic();this.mergeStatic();this.buildParticles();
+    this.packets=[];for(let i=0;i<24;i++){const m=new THREE.Mesh(GEO.sph,new THREE.MeshBasicMaterial({color:0x42a5f5}));m.scale.setScalar(.3);m.visible=false;this.scene.add(m);this.packets.push(m)}
+    this.msg=makeLabel(4.8,1.45);this.msg.visible=false;this.scene.add(this.msg);
+    // "12 cells driven": shown next to the bin when a truck empties it
+    this.pickLbls=[0,1,2].map(()=>{const l=makeLabel(6.2,2.1);l.visible=false;this.scene.add(l);return l});
+  }
+  buildStatic(){
+    const sc=this.scene,W=G*C;
+    const ground=mesh(new THREE.PlaneGeometry(260,260),mat(0x3d5a3c),0,0,0,1,1,1,false,true);ground.rotation.x=-Math.PI/2;sc.add(ground);
+    const roadM=mat(0x30353a,{roughness:.95});
+    for(let r=0;r<G;r+=SP){
+      const v=mesh(GEO.box,roadM,wx(r),.02,0,C,.04,W,false,true);sc.add(v);
+      const h=mesh(GEO.box,roadM,0,.021,wz(r),W,.04,C,false,true);sc.add(h)}
+    // lane dashes and crosswalks (instanced)
+    const dashM=new THREE.MeshBasicMaterial({color:0xe9c64a}),zebraM=new THREE.MeshBasicMaterial({color:0xeeeeee});
+    const dashes=[],zebra=[];
+    for(let r=0;r<G;r+=SP){for(let s=0;s<G*C;s+=1.4){const p=-W/2+s+.5;
+        if(Math.abs(((p+W/2)/C)%(SP))<.9||Math.abs(((p+W/2)/C)%(SP)-SP)<.9)continue;
+        dashes.push([wx(r),p,0]);dashes.push([p,wz(r),1])}}
+    for(let rx=0;rx<G;rx+=SP)for(let ry=0;ry<G;ry+=SP){const X=wx(rx),Z=wz(ry);
+      for(let k=-2;k<=2;k++){zebra.push([X+k*.34,Z-C*.9,0]);zebra.push([X+k*.34,Z+C*.9,0]);zebra.push([X-C*.9,Z+k*.34,1]);zebra.push([X+C*.9,Z+k*.34,1])}}
+    // dashes: [x,z,orient] where orient 0 = vertical road (long along z); recompute positions properly
+    {const im=new THREE.InstancedMesh(GEO.box,dashM,dashes.length),d=new THREE.Object3D();
+      dashes.forEach((a,i)=>{if(a[2]===0){d.position.set(a[0],.05,a[1]);d.scale.set(.08,.02,.7)}else{d.position.set(a[0],.05,a[1]);d.scale.set(.7,.02,.08)}d.updateMatrix();im.setMatrixAt(i,d.matrix)});sc.add(im)}
+    {const im=new THREE.InstancedMesh(GEO.box,zebraM,zebra.length),d=new THREE.Object3D();
+      zebra.forEach((a,i)=>{d.position.set(a[0],.05,a[1]);if(a[2]===0)d.scale.set(.2,.02,.7);else d.scale.set(.7,.02,.2);d.updateMatrix();im.setMatrixAt(i,d.matrix)});sc.add(im)}
+    // blocks: roads are at 0,5,10,15, so every city block is 5 cells wide and
+    // its inner 4x4 cells are free. Everything is built inside that square,
+    // so no building can land on a road, a bin or the landfill.
+    const starts=[0,5,10,15],BLK=2.3;   // BLK = half of a block, in world units
+    starts.forEach((sx,ix)=>starts.forEach((sy,iy)=>{
+      const rng=mulberry(ix*97+iy*13+3),cx=wx(sx+2.5),cz=wz(sy+2.5);
+      const walk=mesh(GEO.box,mat(0x9a9fa3),cx,.07,cz,BLK*2-.2,.14,BLK*2-.2,false,true);sc.add(walk);
+      if(ix===2&&iy===2){this.buildLandfill(cx,cz);return}
+      const park=(ix===0&&iy===3)||(ix===3&&iy===0);
+      if(park){this.buildPark(cx,cz,rng);return}
+      const centre=(ix===1||ix===2)&&(iy===1||iy===2),houses=(ix===0||ix===3)&&(iy===0||iy===3)&&!park;
+      for(let a=0;a<2;a++)for(let b=0;b<2;b++)this.buildLot(cx+(a-.5)*2.15,cz+(b-.5)*2.15,rng,centre?"tall":houses?"house":"mid")}));
+    // lamps
+    const poleM=mat(0x37474f),headM=new THREE.MeshStandardMaterial({color:0x333333,emissive:0xffe08a,emissiveIntensity:0});this.lampMat=headM;
+    const poolT=radialTex("rgba(255,224,150,.9)","rgba(255,224,150,0)");
+    for(let rx=0;rx<G;rx+=SP)for(let ry=0;ry<G;ry+=SP){const X=wx(rx),Z=wz(ry);
+      [[1.25,1.25],[-1.25,-1.25]].forEach(([ox,oz])=>{sc.add(mesh(GEO.cyl,poleM,X+ox,1.2,Z+oz,.05,2.4,.05));sc.add(mesh(GEO.box,headM,X+ox,2.45,Z+oz,.3,.08,.18,false,false));
+        const p=new THREE.Mesh(new THREE.PlaneGeometry(4.2,4.2),new THREE.MeshBasicMaterial({map:poolT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));p.rotation.x=-Math.PI/2;p.position.set(X+ox,.06,Z+oz);p.userData.nomerge=true;sc.add(p);this.pools.push(p)})}
+  }
+  mergeStatic(){
+    const groups=new Map();this.scene.updateMatrixWorld(true);
+    this.scene.children.slice().forEach(o=>{if(!o.isMesh||o.isInstancedMesh||o.userData.nomerge||Array.isArray(o.material))return;
+      const k=o.material.uuid+(o.castShadow?'c':'')+(o.receiveShadow?'r':'');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)});
+    groups.forEach(list=>{const P=[],N=[],U=[];
+      list.forEach(o=>{const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());g.applyMatrix4(o.matrixWorld);P.push(g.attributes.position.array);N.push(g.attributes.normal.array);U.push(g.attributes.uv.array);o.parent.remove(o)});
+      const cat=a=>{let n=0;a.forEach(x=>n+=x.length);const r=new Float32Array(n);let p=0;a.forEach(x=>{r.set(x,p);p+=x.length});return r};
+      const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(cat(P),3));bg.setAttribute('normal',new THREE.BufferAttribute(cat(N),3));bg.setAttribute('uv',new THREE.BufferAttribute(cat(U),2));
+      const m=new THREE.Mesh(bg,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;this.scene.add(m)})}
+  buildLot(x,z,rng,kind){
+    const sc=this.scene;
+    if(rng()<.1){this.tree(x,z,.9+rng()*.5);return}
+    const w=1.15+rng()*.35,d=1.15+rng()*.35,si=Math.floor(rng()*FAC.length);
+    let floors=kind==="tall"?3+Math.floor(rng()*3):kind==="mid"?2+Math.floor(rng()*2):2;
+    const h=kind==="house"?1.7:floors*.95;
+    const t1=FAC[si][0].clone(),t2=FAC[si][1].clone();t1.needsUpdate=t2.needsUpdate=true;
+    const rx=w/3.2,ry=kind==="house"?.5:floors/4;t1.repeat.set(rx,ry);t2.repeat.set(rx,ry);
+    const side=new THREE.MeshStandardMaterial({map:t1,emissiveMap:t2,emissive:0xffffff,emissiveIntensity:0,roughness:.75});this.nightMats.push(side);
+    const roof=mat(kind==="house"?0x8d4b3a:0x6d7378);
+    const b=new THREE.Mesh(GEO.box,[side,side,roof,roof,side,side]);b.scale.set(w,h,d);b.position.set(x,.14+h/2,z);b.castShadow=b.receiveShadow=true;sc.add(b);
+    if(kind==="house"){const rf=mesh(GEO.cone4,mat(0x9c4a38),x,.14+h+.5,z,Math.max(w,d)*.78,1,Math.max(w,d)*.78);sc.add(rf)}
+    else{if(rng()<.7)sc.add(mesh(GEO.box,mat(0x90979c),x+(rng()-.5)*w*.4,.14+h+.25,z+(rng()-.5)*d*.4,.7,.5,.7));
+      if(kind==="tall"&&rng()<.5){sc.add(mesh(GEO.cyl,mat(0xb0bec5),x,.14+h+.9,z,.05,1.4,.05))}}
+    if(rng()<.5)this.tree(x+(w/2+.22)*(rng()<.5?-1:1),z+(rng()-.5)*d*.5,.55)
+  }
+  tree(x,z,s){const sc=this.scene;sc.add(mesh(GEO.cyl,mat(0x5d4037),x,.14+.3*s,z,.07*s,.6*s,.07*s));
+    sc.add(mesh(GEO.cone,mat(0x2e7d32),x,.14+.95*s,z,.55*s,1.1*s,.55*s));sc.add(mesh(GEO.cone,mat(0x388e3c),x,.14+1.4*s,z,.42*s,.9*s,.42*s))}
+  buildPark(cx,cz,rng){const sc=this.scene;sc.add(mesh(GEO.box,mat(0x3f8f4a),cx,.15,cz,4.3,.04,4.3,false,true));
+    const pond=mesh(GEO.cyl,new THREE.MeshStandardMaterial({color:0x3a86b5,roughness:.2,metalness:.2}),cx+.7,.19,cz-.7,.85,.03,.65,false,true);sc.add(pond);
+    for(let k=0;k<14;k++)this.tree(cx+(rng()-.5)*3.4,cz+(rng()-.5)*3.4,.6+rng()*.45);
+    sc.add(mesh(GEO.box,mat(0xbcaaa4),cx-1.2,.3,cz+1.2,.8,.1,.25));}
+  buildLandfill(cx,cz){const sc=this.scene,rng=mulberry(77);
+    sc.add(mesh(GEO.box,mat(0x7b6a55),cx,.15,cz,4.3,.05,4.3,false,true));
+    const dirt=mat(0x5a4636);
+    [[ -.7,-.5,1.25,.8],[.9,.5,1.0,.6],[-.4,1.05,.75,.45]].forEach(([dx,dz,r,hh])=>{const m=mesh(GEO.sph,dirt,cx+dx,.15,cz+dz,r,hh,r);sc.add(m);
+      for(let k=0;k<18;k++){const a=rng()*6.28,rr=Math.sqrt(rng())*r*.9,px=cx+dx+Math.cos(a)*rr,pz=cz+dz+Math.sin(a)*rr,py=.15+hh*Math.sqrt(Math.max(0,1-(rr/r)**2));
+        sc.add(mesh(GEO.sph,mat([0x212121,0xeceff1,0x1565c0,0x8d6e63,0x558b2f][Math.floor(rng()*5)]),px,py+.05,pz,.2,.15,.2,false,false))}});
+    const fm=new THREE.MeshStandardMaterial({color:0xcfd8dc,transparent:true,opacity:.7});
+    [[0,-2.1,4.2,.05],[0,2.1,4.2,.05],[-2.1,0,.05,4.2],[2.1,0,.05,4.2]].forEach(([dx,dz,sx,sz])=>sc.add(mesh(GEO.box,fm,cx+dx,.55,cz+dz,sx,.8,sz,false,false)));
+    const dz=mat(0xfdd835);sc.add(mesh(GEO.box,dz,cx+1.35,.35,cz-1.3,.8,.35,.5));sc.add(mesh(GEO.box,dz,cx+1.2,.62,cz-1.3,.35,.3,.4));sc.add(mesh(GEO.box,mat(0x424242),cx+1.75,.28,cz-1.3,.08,.35,.6));
+    const sign=makeLabel(2.2,.75);sign.userData.set("LANDFILL","#ffb300");sign.position.set(cx-1.6,1.9,cz+1.9);this.scene.add(sign);
+    this.landfillC=[cx,cz];
+    for(let k=0;k<9;k++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.28,.1),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));m.userData={nomerge:true,a:rng()*6.28,r:1.3+rng()*1.4,h:3+rng()*2,sp:.4+rng()*.4};this.scene.add(m);this.gulls.push(m)}}
+  buildParticles(){this.parts=[];const t=radialTex("rgba(200,180,140,.9)","rgba(200,180,140,0)");
+    for(let i=0;i<70;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:0}));s.scale.setScalar(.5);s.userData={life:0,vx:0,vy:0,vz:0};this.scene.add(s);this.parts.push(s)}}
+  spawn(x,y,z,col){const p=this.parts.find(q=>q.userData.life<=0);if(!p)return;p.position.set(x+(Math.random()-.5)*.4,y,z+(Math.random()-.5)*.4);p.userData={life:1,vx:(Math.random()-.5)*.5,vy:.6+Math.random()*.5,vz:(Math.random()-.5)*.5};p.material.color.set(col||0xc8b48c);p.scale.setScalar(.3)}
+  makeTruck(k){
+    const g=new THREE.Group(),m=new THREE.Group();g.add(m);m.position.z=.55;m.scale.setScalar(2.15);
+    const col=TCOL[k%TCOL.length],dark=new THREE.Color(col).multiplyScalar(.7).getHex();
+    m.add(mesh(GEO.box,mat(0x263238),0,.26,0,1.55,.2,.62));
+    const hopper=mesh(GEO.box,mat(col),-.22,.66,0,.96,.62,.66);m.add(hopper);
+    m.add(mesh(GEO.box,mat(dark),-.78,.6,0,.22,.5,.6));
+    m.add(mesh(GEO.box,mat(0xe0e0e0),-.22,1.0,0,.9,.06,.6));
+    const cab=mesh(GEO.box,mat(0xf5f5f5),.55,.55,0,.46,.55,.62);m.add(cab);
+    m.add(mesh(GEO.box,mat(0x1f2c38,{roughness:.2,metalness:.3}),.79,.68,0,.04,.26,.5));
+    m.add(mesh(GEO.box,mat(0x90a4ae),.8,.22,0,.07,.12,.68));
+    const wm=mat(0x111111);[[.5,.34],[.5,-.34],[-.5,.34],[-.5,-.34]].forEach(([x,z])=>{const w=mesh(GEO.cyl,wm,x,.17,z,.17,.1,.17);w.rotation.x=Math.PI/2;m.add(w)});
+    const bm=new THREE.MeshStandardMaterial({color:0x444444,emissive:0xffa726,emissiveIntensity:1.2}),beacon=mesh(GEO.sph,bm,.5,.92,0,.09,.09,.09,false,false);m.add(beacon);
+    const hl=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff59d,emissiveIntensity:.4});
+    [.2,-.2].forEach(z=>m.add(mesh(GEO.box,hl,.8,.36,z,.04,.07,.12,false,false)));
+    const spot=new THREE.SpotLight(0xfff3c4,0,10,.6,.6,1);spot.position.set(.8,.5,0);spot.target.position.set(7,0,0);g.add(spot,spot.target);
+    spot.position.z=.55;spot.target.position.z=.55;
+    const label=makeLabel(4.5,1.65);label.position.y=3.9;g.add(label);
+    hopper.userData={type:"truck",k};cab.userData={type:"truck",k};this.pick.push(hopper,cab);
+    return {g,m,beacon,bm,label,spot,hopper,ang:0,k,lastPos:null,state:"idle"}
+  }
+  roadPath(a,b){const key=(x,y)=>x*64+y,isR=(x,y)=>x%SP===0||y%SP===0,q=[a],came={[key(a[0],a[1])]:null};
+    while(q.length){const c=q.shift();if(c[0]===b[0]&&c[1]===b[1])break;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=c[0]+dx,y=c[1]+dy;if(x<0||y<0||x>=G||y>=G||!isR(x,y)||key(x,y) in came)continue;came[key(x,y)]=c;q.push([x,y])}}
+    const out=[];let c=b;while(c){out.push(c);c=came[key(c[0],c[1])]}return out.reverse()}
+  setScenario(sc){
+    while(this.dyn.children.length)this.dyn.remove(this.dyn.children[0]);this.pick=[];this.sc=sc;this.bins=[];this.trucks=[];this.winList=[];Object.entries(sc.w||{}).forEach(([s,l])=>l.forEach(([bid,tid])=>this.winList.push([+s,bid,tid])));this.winList.sort((a,b)=>a[0]-b[0]);
+    sc.bins.forEach((b,k)=>{
+      const g=new THREE.Group(),onV=b[1]%SP===0,onH=b[2]%SP===0;let ox=0,oz=0;if(onV&&!onH)ox=.82;else if(onH&&!onV)oz=.82;else{ox=.82;oz=.82}
+      g.position.set(wx(b[1])+ox,.04,wz(b[2])+oz);g.scale.setScalar(2.9);
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(.31,.26,.68,20),new THREE.MeshStandardMaterial({color:0xe3ece6,transparent:true,opacity:.38,roughness:.25,depthWrite:false}));body.position.y=.34;g.add(body);
+      const bodyM=new THREE.MeshStandardMaterial({color:0x43a047,roughness:.45}),fill=new THREE.Mesh(new THREE.CylinderGeometry(.26,.22,1,20),bodyM);fill.position.y=.05;fill.castShadow=true;g.add(fill);
+      g.add(mesh(GEO.cyl,mat(0x263238),0,.7,0,.34,.08,.34));g.add(mesh(GEO.cyl,mat(0xeceff1),0,.76,0,.12,.05,.12));
+      // fill gauge on the side: a dark slot + a coloured column = readable level
+      const gbg=new THREE.Mesh(GEO.box,new THREE.MeshBasicMaterial({color:0x0a120e}));gbg.scale.set(.19,.78,.19);gbg.position.set(.52,.41,0);g.add(gbg);
+      const gauge=new THREE.Mesh(GEO.box,bodyM);gauge.position.set(.52,.05,0);g.add(gauge);
+      const beamM=new THREE.MeshBasicMaterial({color:0xef5350,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),beam=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1.9,16,1,true),beamM);beam.position.y=1.15;beam.visible=false;g.add(beam);
+      const trash=new THREE.Group();[[.08,.0],[-.1,.06],[.0,-.1]].forEach(([x,z],i)=>trash.add(mesh(GEO.sph,mat([0x212121,0xeceff1,0x1565c0][i]),x,.88,z,.13,.1,.13,false,false)));trash.visible=false;g.add(trash);
+      const ringM=new THREE.MeshBasicMaterial({color:0xef5350,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}),ring=new THREE.Mesh(new THREE.RingGeometry(.62,.86,32),ringM);ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;g.add(ring);
+      const label=makeLabel(1.6,.6);label.position.y=1.9;g.add(label);
+      const cfp=makeLabel(1.5,.55);cfp.userData.set("CFP!","#ef5350");cfp.position.y=2.6;cfp.visible=false;g.add(cfp);
+      body.userData={type:"bin",k};this.pick.push(body);this.dyn.add(g);
+      this.bins.push({g,body,fill,bodyM,gauge,beam,beamM,trash,ring,ringM,label,cfp,id:b[0]})});
+    sc.trucks.forEach((id,k)=>{const t=this.makeTruck(k);t.id=id;this.dyn.add(t.g);this.trucks.push(t)});
+    // The path of every truck: a line behind it (where it has been) and a
+    // thinner line ahead (the road route to the bin it is going to).
+    const mkLine=(col,op,n)=>{const arr=new Float32Array(n*3),geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.BufferAttribute(arr,3));geo.setDrawRange(0,0);
+      const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op}));line.frustumCulled=false;this.dyn.add(line);return {line,geo,arr,n}};
+    this.trails=sc.trucks.map((id,k)=>({id,k,back:mkLine(TCOL[k%TCOL.length],.85,240),fwd:mkLine(TCOL[k%TCOL.length],.32,240),key:""}));
+    // fixed routes (traditional only)
+    if(sc.routes){sc.routes.forEach((rt,k)=>{if(rt.length<1)return;const pts=[];
+        for(let j=0;j<rt.length;j++){const a=sc.bins[sc.bins.findIndex(b=>b[0]===rt[j])],b=sc.bins[sc.bins.findIndex(x=>x[0]===rt[(j+1)%rt.length])];const p=this.roadPath([a[1],a[2]],[b[1],b[2]]);p.forEach((c,i)=>{if(i>0)pts.push([p[i-1],c])})}
+        const im=new THREE.InstancedMesh(GEO.box,new THREE.MeshBasicMaterial({color:TCOL[k%TCOL.length],transparent:true,opacity:.8}),Math.max(1,pts.length)),d=new THREE.Object3D();
+        pts.forEach(([a,b],i)=>{d.position.set((wx(a[0])+wx(b[0]))/2+(k-1.5)*.08,.06+k*.002,(wz(a[1])+wz(b[1]))/2+(k-1.5)*.08);d.scale.set(a[1]===b[1]?C:.14,.015,a[0]===b[0]?C:.14);d.updateMatrix();im.setMatrixAt(i,d.matrix)});
+        this.dyn.add(im)})}
+  }
+  tip(h){const f=this.sc.f[clamp(Math.floor(S.cur+1e-4),0,S.N-1)];
+    if(h.type==="bin"){const b=this.sc.bins[h.k],lv=f[0][h.k];return `<b>Bin ${b[0]}</b><br>waste ${Math.round(lv)}/100<br>fills ${b[3]||2} units per step<br>${lv>=80?"FULL: needs a truck":lv>=50?"filling":"ok"}`}
+    const id=this.sc.trucks[h.k],s=STATES[f[1][h.k*4+2]],l=f[1][h.k*4+3];return `<b>Truck ${id}</b><br>${SNAME[s]}<br>load ${Math.round(l)}/100`}
+  update(cur,dt,tm,env){
+    const sc=this.sc,N=S.N,i=Math.floor(cur+1e-4),fr=Math.min(1,cur-i),f0=sc.f[clamp(i,0,N-1)],f1=sc.f[clamp(i+1,0,N-1)];
+    // environment
+    const n=env.night,dusk=1-Math.abs(2*n-1);const sky=mixColor(0x9ec9ee,0x070c1c,n).lerp(new THREE.Color(0xf0a070),dusk*.35);
+    this.scene.background=sky;this.scene.fog.color.copy(sky);this.hemi.intensity=lerp(.8,.3,n);this.hemi.color.copy(mixColor(0xcfe8ff,0x6f86d6,n));
+    const h=env.hour,ang=clamp((h-6)/12,0,1)*Math.PI;
+    if(n<.98){this.sun.position.set(Math.cos(ang)*-38,Math.max(8,Math.sin(ang)*38),16)}else this.sun.position.set(-18,34,-12);
+    this.sun.intensity=lerp(1.25,.32,n);this.sun.color.copy(mixColor(0xfff0d0,0x8fa6ff,n).lerp(new THREE.Color(0xffb070),dusk*.4));
+    this.nightMats.forEach(m=>m.emissiveIntensity=n*.95);this.lampMat.emissiveIntensity=n*2;this.pools.forEach(p=>p.material.opacity=n*.5);
+    // who is on the way to which bin
+    const asg={};this.tasks=[];const ii=i+(fr>.8?1:0);
+    this.trucks.forEach((t,k)=>{const sst=STATES[(fr>.5?f1:f0)[1][k*4+2]];let bin=null;
+      if(sst==="to_bin"||sst==="collecting"){for(let q=this.winList.length-1;q>=0;q--){const w=this.winList[q];if(w[0]<=ii&&w[2]===t.id){bin=w[1];break}}}
+      if(bin!==null)asg[bin]=k;t.task={st:sst,bin};this.tasks.push({id:t.id,k,st:sst,bin})});
+    // bins
+    this.bins.forEach((b,k)=>{const lv=lerp(f0[0][k],f1[0][k],fr);
+      const c=lv<50?mixColor(0x43a047,0xf9a825,lv/50):mixColor(0xf9a825,0xe53935,(lv-50)/30);b.bodyM.color.copy(c);const hh=Math.max(.04,.62*Math.min(1,lv/100));b.fill.scale.y=hh;b.fill.position.y=.05+hh/2;
+      const full=lv>=80;b.ring.visible=full;if(full)b.ringM.opacity=.35+.3*Math.sin(tm*6);b.trash.visible=lv>=97;b.beam.visible=full&&this.kind==="s";if(b.beam.visible){const kk=asg[b.id];b.beamM.color.set(kk!==undefined?TCOL[kk%TCOL.length]:0xef5350);b.beamM.opacity=.36+.14*Math.sin(tm*5)}
+      const gh=Math.max(.02,.74*Math.min(1,lv/100));b.gauge.scale.set(.15,gh,.15);b.gauge.position.y=.04+gh/2;
+      b.label.userData.set(`B${b.id} · ${Math.round(lv)}%`,full?"#ef5350":lv>=50?"#f9a825":"#66bb6a");
+      b.cfp.visible=this.kind==="s"&&f0[0][k]<80&&f1[0][k]>=80&&fr>.15&&fr<.9});
+    // trucks
+    const tp=this.trucks.map((t,k)=>{const o=k*4,a=f0[1],b=f1[1],gx=lerp(a[o],b[o],fr),gy=lerp(a[o+1],b[o+1],fr),dx=b[o]-a[o],dy=b[o+1]-a[o+1];
+      const X=wx(gx),Z=wz(gy);t.g.position.set(X,.04,Z);
+      if(dx||dy)t.target=Math.atan2(dy,dx);if(t.target===undefined)t.target=0;
+      let d=t.target-t.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;t.ang+=d*(1-Math.exp(-dt*9));t.g.rotation.y=t.ang;
+      const st=STATES[(fr>.5?b:a)[o+2]],ld=lerp(a[o+3],b[o+3],fr);t.state=st;
+      t.bm.emissive.set(SCOL[st]);t.bm.emissiveIntensity=1.1+.6*Math.sin(tm*8+k);
+      t.label.userData.set(this.kind==="s"&&t.task&&t.task.bin!==null?`T${t.id} → B${t.task.bin}`:`T${t.id} · ${Math.round(ld)}%`,SCOL[st]);t.spot.intensity=n*2.4;
+      if(st==="collecting"&&tm-(t.lastSpawn||0)>.09){t.lastSpawn=tm;const bi=this.nearestBin(X,Z);if(bi)this.spawn(bi.x,.9,bi.z)}
+      if(st==="dumping"&&tm-(t.lastSpawn||0)>.09&&this.landfillC){t.lastSpawn=tm;this.spawn(this.landfillC[0]-1.2+Math.random()*2,1.2,this.landfillC[1]-.8+Math.random()*2,0xb09a78)}
+      return {x:X,z:Z,st,gx,gy}});
+    // Two trucks can share a cell (MultiGrid allows it). Spread them a little
+    // so they never look like one single truck.
+    const occ={};
+    tp.forEach((t,k)=>{const key=Math.round(t.gx)+"|"+Math.round(t.gy);(occ[key]=occ[key]||[]).push(k)});
+    Object.keys(occ).forEach(key=>{const list=occ[key];if(list.length<2)return;
+      list.forEach((k,j)=>{const a=2*Math.PI*j/list.length,ox=Math.cos(a)*.5,oz=Math.sin(a)*.5;
+        tp[k].x+=ox;tp[k].z+=oz;this.trucks[k].g.position.x+=ox;this.trucks[k].g.position.z+=oz})});
+    this.updatePaths(i,tp);
+    this.updatePickLabel(i);
+    this.updatePackets(i,fr,tp,tm);
+    this.parts.forEach(p=>{const u=p.userData;if(u.life<=0){p.material.opacity=0;return}u.life-=dt*1.2;p.position.x+=u.vx*dt;p.position.y+=u.vy*dt;p.position.z+=u.vz*dt;p.material.opacity=Math.max(0,u.life)*.65;p.scale.setScalar(.3+(1-u.life)*.9)});
+    if(this.landfillC)this.gulls.forEach((g,j)=>{const u=g.userData,a=u.a+tm*u.sp;g.position.set(this.landfillC[0]+Math.cos(a)*u.r,u.h+Math.sin(tm*6+j)*.1,this.landfillC[1]+Math.sin(a)*u.r);g.rotation.y=-a;g.rotation.z=Math.sin(tm*9+j)*.5});
+    return tp}
+  // Path of every truck: where it has been (last 30 steps) and the road
+  // route it still has to drive to its target bin.
+  updatePaths(i,tp){
+    if(!this.trails)return;const sc=this.sc;
+    this.trails.forEach((tr,k)=>{
+      const t=this.trucks[k];if(!t)return;
+      let p=0;const from=Math.max(0,i-30);
+      for(let st=from;st<=i;st++){const a=sc.f[st][1];tr.back.arr[p++]=wx(a[k*4]);tr.back.arr[p++]=.1;tr.back.arr[p++]=wz(a[k*4+1])}
+      tr.back.arr[p++]=tp[k].x;tr.back.arr[p++]=.1;tr.back.arr[p++]=tp[k].z;
+      tr.back.geo.setDrawRange(0,p/3);tr.back.geo.attributes.position.needsUpdate=true;
+      // route ahead
+      const target=t.task&&t.task.bin!==null?t.task.bin:null;
+      const key=target===null?"":(i+"|"+target);
+      if(key!==tr.key){tr.key=key;
+        if(target===null||!t.task||t.task.st==="collecting"){tr.fwd.geo.setDrawRange(0,0);return}
+        const bk=this.bins.findIndex(b=>b.id===target);
+        if(bk<0){tr.fwd.geo.setDrawRange(0,0);return}
+        const a=sc.f[Math.min(i,sc.f.length-1)][1],from2=[a[k*4],a[k*4+1]],to=[this.sc.bins[bk][1],this.sc.bins[bk][2]];
+        const pts=this.roadPath(from2,to);let q=0;
+        for(let j=0;j<pts.length&&q<238;j++){tr.fwd.arr[q++]=wx(pts[j][0]);tr.fwd.arr[q++]=.12;tr.fwd.arr[q++]=wz(pts[j][1])}
+        tr.fwd.geo.setDrawRange(0,q/3);tr.fwd.geo.attributes.position.needsUpdate=true}
+    });
+  }
+  // "N cells driven" next to the bin that a truck empties in this step.
+  updatePickLabel(i){
+    this.pickLbls.forEach(l=>l.visible=false);
+    const pk=(this.sc.p||{})[i];if(!pk||!pk.length)return;
+    pk.slice(0,this.pickLbls.length).forEach((q,j)=>{
+      const [,bid,dist]=q;
+      const bk=this.bins.findIndex(b=>b.id===bid);if(bk<0)return;
+      const B=this.bins[bk].g.position,l=this.pickLbls[j];
+      l.userData.set(`${dist} cells driven`,"#66bb6a");
+      l.position.set(B.x,7.1+j*1.1,B.z);l.visible=true;
+    });
+  }
+  nearestBin(x,z){let best=null,bd=1.8;this.bins.forEach(b=>{const d=Math.hypot(b.g.position.x-x,b.g.position.z-z);if(d<bd){bd=d;best=b.g.position}});return best}
+  updatePackets(i,fr,tp,tm){this.packets.forEach(p=>p.visible=false);this.msg.visible=false;
+    if(this.kind!=="s")return;const W=this.sc.w[i+1]||this.sc.w[i];if(!W)return;const [bid,tid,cost,los]=W[0],lt=los.map(l=>tp[this.sc.trucks.indexOf(l[0])]).filter(Boolean);
+    const bk=this.sc.bins.findIndex(b=>b[0]===bid),tk=this.sc.trucks.indexOf(tid);if(bk<0||tk<0)return;
+    const B=this.bins[bk].g.position,T=tp[tk],bx=B.x,bz=B.z,y=1.1;let pi=0;
+    const put=(x,z,col)=>{const p=this.packets[pi++];if(!p)return;p.visible=true;p.position.set(x,y+Math.sin(tm*10+pi)*.06,z);p.material.color.set(col)};
+    if(fr<.45){const p=fr/.45;tp.forEach(t=>put(lerp(bx,t.x,p),lerp(bz,t.z,p),0x42a5f5));this.msg.userData.set(`CFP: Bin ${bid} → all trucks`,"#42a5f5");this.msg.position.set(bx,9.6,bz);this.msg.visible=true}
+    else if(fr<.75){const p=(fr-.45)/.3,x=lerp(T.x,bx,p),z=lerp(T.z,bz,p);put(x,z,0xffb300);put(x+.12,z+.12,0xffb300);lt.forEach(t=>put(lerp(t.x,bx,p),lerp(t.z,bz,p),0xffb300));this.msg.userData.set(`PROPOSE: Truck ${tid} bids ${cost.toFixed(1)}`,"#ffb300");this.msg.position.set(x,9.0,z);this.msg.visible=true}
+    else{const p=(fr-.75)/.25,x=lerp(bx,T.x,p),z=lerp(bz,T.z,p);put(x,z,0x66bb6a);put(x+.12,z+.12,0x66bb6a);lt.forEach(t=>put(lerp(bx,t.x,p),lerp(bz,t.z,p),0xef5350));this.msg.userData.set(`ACCEPT: Truck ${tid} wins`,"#66bb6a");this.msg.position.set(x,9.2,z);this.msg.visible=true}}
+  render(cam,aspectHost){
+    const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;
+    if(this.w!==w||this.h!==h){this.w=w;this.h=h;this.r.setSize(w,h,false)}
+    this.cam.aspect=w/h;this.cam.fov=w/h<1?60:42;
+    const lift=S.follow<0?Math.round(h*(S.mode==="compare"?-.035:.085)):0;this.cam.setViewOffset(w,h,0,lift,w,h);this.cam.updateProjectionMatrix();
+    const ce=Math.cos(cam.el),dd=cam.dist*(w/h<.9?1.25:1);this.cam.position.set(cam.tx+dd*ce*Math.sin(cam.az),cam.ty+dd*Math.sin(cam.el),cam.tz+dd*ce*Math.cos(cam.az));this.cam.lookAt(cam.tx,cam.ty,cam.tz);
+    this.sun.target.position.set(0,0,0);this.r.render(this.scene,this.cam)}
+}
+/* ---------------- metrics, panels, controls ---------------- */
+function derive(sc){const nb=sc.bins.length,nt=sc.trucks.length,N=sc.f.length;sc.dist=[0];sc.wait=[0];sc.maxw=[0];sc.avgFull=[sc.f[0][5]];let tot=0,cnt=0,mxw=0,fs=sc.f[0][5];const since=sc.f[0][0].map(v=>v>=80?0:-1);
+  for(let i=1;i<N;i++){const a=sc.f[i-1][1],b=sc.f[i][1];let d=0;for(let k=0;k<nt;k++)d+=Math.abs(b[k*4]-a[k*4])+Math.abs(b[k*4+1]-a[k*4+1]);
+    sc.dist.push(sc.dist[i-1]+d);const lv=sc.f[i][0];
+    for(let j=0;j<nb;j++){if(lv[j]>=80){if(since[j]<0)since[j]=i}else if(since[j]>=0){tot+=i-since[j];cnt++;mxw=Math.max(mxw,i-since[j]);since[j]=-1}}
+    // a bin that is still full now counts too
+    let o=0,on=0,om=mxw;since.forEach(s=>{if(s>=0){o+=i-s;on++;om=Math.max(om,i-s)}});
+    sc.wait.push(cnt+on?(tot+o)/(cnt+on):0);sc.maxw.push(om);fs+=sc.f[i][5];sc.avgFull.push(fs/(i+1))}}
+const worlds={};
+const CAM={az:-.7,el:.95,dist:62,tx:-2,ty:0,tz:2},CT={...CAM};
+const ovDist=()=>S.mode==='compare'?64:68;
+function setCam(az,el,dist,tx=0,tz=0){CT.az=az;CT.el=el;CT.dist=dist;CT.tx=tx;CT.tz=tz}
+function visible(){return S.mode==="compare"?["b","s"]:[S.mode==="smart"?"s":"b"]}
+function setup(){
+  worlds.b=new World($("vB"),"b");worlds.s=new World($("vS"),"s");
+  $("sBins").min=0;$("sBins").max=DATA.binsOpts.length-1;$("sBins").step=1;$("sTrucks").min=0;$("sTrucks").max=DATA.trucksOpts.length-1;$("sTrucks").step=1;
+  S.bi=DATA.binsOpts.indexOf(DATA.defBins);S.ti=DATA.trucksOpts.indexOf(DATA.defTrucks);$("sBins").value=S.bi;$("sTrucks").value=S.ti;
+  loadScenario();
+}
+function loadScenario(){
+  S.bi=+$("sBins").value;S.ti=+$("sTrucks").value;const b=DATA.binsOpts[S.bi],t=DATA.trucksOpts[S.ti];
+  $("vBins").textContent=b;$("vTrucks").textContent=t;S.sc=DATA.sc[`${S.pattern}_${b}_${t}`];derive(S.sc.s);derive(S.sc.b);S.N=S.sc.s.f.length;
+  worlds.s.setScenario(S.sc.s);worlds.b.setScenario(S.sc.b);S.cur=S.goal=0;S.playing=false;S.follow=-1;$("cFol").textContent="Follow truck";
+  $("scrub").max=S.N-1;$("scrub").value=0;$("bPlay").textContent="Start";S.lastIdx=-1;S.lastNar="";
+}
+function latestEvent(e,i){for(let s=i;s>=Math.max(1,i-2);s--){const l=e[s];if(l&&l.length)return l[l.length-1]}return null}
+function narrate(i,fr){
+  const ss=S.sc.s,bs=S.sc.b,nt=ss.trucks.length,lines=[];let chip=-1;
+  // smart
+  const W=ss.w[i+1];let s;
+  if(i===0&&fr===0&&!S.playing)s=["Press <b>Start</b>. Every bin fills slowly. At 80% it asks the trucks for help by itself.",0];
+  else if(W&&i+1<S.N){const [bid,tid,cost,los]=W[0],bk=ss.bins.findIndex(b=>b[0]===bid),lv=Math.round(ss.f[Math.min(S.N-1,i+1)][0][bk]);
+    if(fr<.45)s=[`<b>Bin ${bid}</b> reached ${lv}%. It sends a <b>CFP</b> (call for proposals) to all ${nt} trucks.`,1];
+    else if(fr<.75)s=[`Each free truck calculates a <b>bid</b> (distance + load). <b>Truck ${tid}</b> offers ${cost.toFixed(1)}${los.length?`, Truck ${los[0][0]} offers ${los[0][1].toFixed(1)}`:""}.`,2];
+    else s=[`Bin ${bid} accepts the <b>lowest bid</b>${los.length?" and rejects the others":""}. <b>Truck ${tid}</b> is on its way.`,3]}
+  else{const m=latestEvent(ss.e,i),pk=(ss.p[i]||[])[0];
+    if(pk)s=[`<b>Truck ${pk[0]}</b> empties <b>${pk[4]}</b> units from Bin ${pk[1]}. It drove <b>${pk[2]} cells</b> to get there.`,4];
+    else if(m){let x;if(x=m.match(/Truck (\d+) is FULL/))s=[`<b>Truck ${x[1]}</b> is full and heads to the landfill.`,4];
+      else if(x=m.match(/Bin (\d+) is full.*Truck (\d+) won the bid \(cost ([\d.]+)\)/))s=[`<b>Truck ${x[2]}</b> won the bid (cost ${x[3]}) and drives to <b>Bin ${x[1]}</b>.`,3];
+      else if(x=m.match(/Truck (\d+) requests to dump.*position (\d+)/))s=[`<b>Truck ${x[1]}</b> joins the landfill queue (first come, first served).`,4];
+      else if(x=m.match(/served Truck (\d+)/))s=[`The landfill served <b>Truck ${x[1]}</b> and emptied it.`,4];else s=[m,-1]}
+    else s=[ss.f[i][8]>0?`${ss.f[i][8]} full bin${ss.f[i][8]>1?"s are":" is"} waiting for a free truck.`:ss.f[i][5]>0?"A truck is on its way to every full bin.":"All bins are below 80%. The trucks wait for a call.",ss.f[i][5]>0?0:-1]}
+  chip=s[1];
+  const sm=`<span class="tag2" style="background:#2e7d32">SMART</span>${s[0]}`;
+  // traditional
+  const m=latestEvent(bs.e,i);let t="Trucks repeat the same route again and again, whether bins are full or not.";
+  if(m){let x;if(x=m.match(/Truck (\d+) collecting at Bin (\d+): \+(\d+) waste.*\[distance (\d+) cells, time (\d+) steps\]/)){const dt=`It drove <b>${x[4]} cells</b> in <b>${x[5]} steps</b>.`;t=+x[3]<50?`<b>Truck ${x[1]}</b> stops at Bin ${x[2]} but it is only ${x[3]}% full. <b>A wasted visit.</b> ${dt}`:`<b>Truck ${x[1]}</b> collects ${x[3]} units from Bin ${x[2]}. ${dt}`}
+    else if(x=m.match(/Truck (\d+) is FULL/))t=`<b>Truck ${x[1]}</b> is full and goes to the landfill.`;else if(x=m.match(/Truck (\d+) dumped/))t=`<b>Truck ${x[1]}</b> emptied at the landfill, then continues its route.`}
+  const tr=`<span class="tag2" style="background:#e65100">TRADITIONAL</span>${t}`;
+  return {s:sm,b:tr,chip}}
+function metrics(i){const ss=S.sc.s,bs=S.sc.b,fs=ss.f[i],fb=bs.f[i];
+  return [["Waste collected",fb[3],fs[3],1,0],["Overflow (units lost)",fb[7],fs[7],-1,0],["Average full bins",bs.avgFull[i],ss.avgFull[i],-1,2],["Average wait (steps)",bs.wait[i],ss.wait[i],-1,1],["Longest wait (steps)",bs.maxw[i],ss.maxw[i],-1,0],
+   ["Distance driven",bs.dist[i],ss.dist[i],-1,0],["Waste per distance",fb[3]/Math.max(1,bs.dist[i]),fs[3]/Math.max(1,ss.dist[i]),1,2],["Wasted visits (<50% full)",fb[6],fs[6],-1,0]]}
+function scoreboard(i){const M=metrics(i);let sw=0,tw=0,tn=[];
+  const hints={"Waste collected":"more is better","Average full bins":"fewer is better","Overflow (units lost)":"less is better","Average wait (steps)":"less is better","Longest wait (steps)":"less is better","Distance driven":"less is better","Waste per distance":"more is better","Wasted visits (<50% full)":"fewer is better"};
+  const rows=M.map(([nm,b,s,dir,d])=>{const bv=+b.toFixed(d),sv=+s.toFixed(d);let bw=false,sw_=false;
+    if(i>4&&bv!==sv){if((sv-bv)*dir>0){sw_=true;sw++}else{bw=true;tw++;tn.push(nm.toLowerCase())}}
+    const mx=Math.max(bv,sv,1e-9);
+    return `<div class="m"><div class="mn">${nm}<small>${hints[nm]}</small></div>
+     <div class="bb${bw?" win":""}"><i class="t" style="width:${Math.max(2,bv/mx*100)}%"></i><span>${b.toFixed(d)}</span></div>
+     <div class="bb${sw_?" win":""}"><i class="s" style="width:${Math.max(2,sv/mx*100)}%"></i><span>${s.toFixed(d)}</span></div></div>`}).join("");
+  $("score").innerHTML=rows;
+  $("verdict").innerHTML=i<5?"Press <b>Start</b>. Both systems work in the same city with the same bins and trucks.":
+   `Smart is better on <b>${sw}</b> of ${M.length} measures`+(tw?`. Traditional is ahead on ${tn.join(", ")}.`:".")+" This is one run in one city. The averages of 10 cities are in the report."}
+function hud(i){const ss=S.sc.s,bs=S.sc.b,h=(id,sc)=>$(id).innerHTML=`<div>Collected<b>${sc.f[i][3]}</b></div><div>Full bins<b>${sc.f[i][5]}</b>${sc.f[i][8]===undefined?"":`<small>${sc.f[i][8]} waiting</small>`}</div><div>Distance<b>${sc.dist[i]}</b></div>`;
+  h("hudS",ss);h("hudB",bs);const c=clockText(S.cur);$("clkS").textContent=c;$("clkB").textContent=c}
+function chart(i){const c=$("chart"),d=window.devicePixelRatio||1,w=c.clientWidth,h=120;if(!w)return;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);const ss=S.sc.s.f,bs=S.sc.b.f,mx=Math.max(4,...ss.map(f=>f[5]),...bs.map(f=>f[5]))+1,p=26,N=S.N;
+  x.strokeStyle="#22352b";x.fillStyle="#6f8f7c";x.font="10px Segoe UI,Arial";x.lineWidth=1;
+  for(let g=0;g<=4;g++){const y=8+(h-28)*(1-g/4);x.beginPath();x.moveTo(p,y);x.lineTo(w-4,y);x.stroke();x.textAlign="right";x.fillText(Math.round(mx*g/4),p-4,y+3)}
+  [[bs,"#fb8c00"],[ss,"#66bb6a"]].forEach(([f,col])=>{x.lineWidth=2;x.beginPath();x.strokeStyle=col+"44";f.forEach((fr,k)=>{const px=p+(w-p-4)*k/(N-1),py=8+(h-28)*(1-fr[5]/mx);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+    x.beginPath();x.strokeStyle=col;for(let k=0;k<=i;k++){const px=p+(w-p-4)*k/(N-1),py=8+(h-28)*(1-f[k][5]/mx);k?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()});
+  const cx=p+(w-p-4)*i/(N-1);x.strokeStyle="#ffffff66";x.beginPath();x.moveTo(cx,6);x.lineTo(cx,h-20);x.stroke();
+  x.textAlign="left";x.fillStyle="#fb8c00";x.fillText("traditional",p+4,h-5);x.fillStyle="#66bb6a";x.fillText("smart",p+70,h-5)}
+const PERF=["CFP","PROPOSE","ACCEPT","REFUSE","LOG","REJECT"],PCOL=["#42a5f5","#ffb300","#66bb6a","#ef9a9a","#8fb09c","#ef5350"];
+function agName(id,sc){if(id<0)return "all trucks";if(sc.bins.some(b=>b[0]===id))return "Bin "+id;
+  if(sc.trucks.includes(id))return "Truck "+id;if(id===sc.lid)return "Landfill";return "agent "+id}
+function dtTag(tx){const m=tx.match(/^(.*?)\s*\[distance (\d+) cells, time (\d+) steps\]$/);
+  return m?`${m[1]} <span class="dt">${m[2]} cells · ${m[3]} steps</span>`:tx}
+function logPanel(i){const sc=(S.mode==="base"?S.sc.b:S.sc.s),ms=sc.m,out=[];
+  if(ms){
+    for(let s=i;s>=1&&out.length<40;s--){const list=ms[s]||[];
+      for(let k=list.length-1;k>=0&&out.length<40;k--){const [p,se,re,tx]=list[k];
+        if(p===4){out.push(`<div style="border-color:${PCOL[4]}"><span style="color:#5f7d6c">[${s}]</span> ${dtTag(tx)}</div>`);continue}
+        out.push(`<div style="border-color:${PCOL[p]}"><span style="color:#5f7d6c">[${s}]</span> <span class="pf" style="background:${PCOL[p]}">${PERF[p]}</span><span class="who">${agName(se,sc)}</span> → <span class="who">${agName(re,sc)}</span> · ${tx}</div>`)}}
+  }else{const e=sc.e;
+    for(let s=i;s>=1&&out.length<40;s--)(e[s]||[]).slice().reverse().forEach(m=>{const c=/collecting/.test(m)?"#66bb6a":/FULL/.test(m)?"#f9a825":/dumped/.test(m)?"#26c6da":"#8fb09c";out.push(`<div style="border-color:${c}"><span style="color:#5f7d6c">[${s}]</span> ${dtTag(m)}</div>`)});}
+  $("log").innerHTML=out.join("")||'<div style="color:#5f7d6c">Press Start. The messages of the agents appear here.</div>'}
+
+/* ---------------- main loop ---------------- */
+let lastT=performance.now();
+function loop(now){
+  const dt=Math.min(.1,(now-lastT)/1000),tm=now/1000;lastT=now;
+  if(S.playing)S.goal=S.N-1;
+  let pf=1;if(S.cinema){const q=Math.floor(S.cur+1e-4)+1;pf=S.sc.s.w[q]?.5:S.sc.s.e[q]?.8:1}
+  const rate=S.playing?S.speed*pf:Math.max(S.speed,4);
+  if(S.cur<S.goal)S.cur=Math.min(S.goal,S.cur+rate*dt);else if(S.cur>S.goal)S.cur=Math.max(S.goal,S.cur-Math.max(rate,6)*dt);
+  if(S.playing&&S.cur>=S.N-1){S.playing=false;$("bPlay").textContent="Replay"}
+  const i=Math.floor(S.cur+1e-4),fr=Math.min(1,S.cur-i),hour=hourOf(S.cur),env={night:nightOf(hour),hour};
+  // follow camera
+  const ref=worlds[visible()[0]==="b"&&S.mode==="base"?"b":"s"];
+  if(S.follow>=0&&ref.trucks[S.follow]){const p=ref.trucks[S.follow].g.position;CT.tx=p.x;CT.tz=p.z;CT.ty=.5}
+  const k=1-Math.exp(-dt*5);for(const q of ["az","el","dist","tx","ty","tz"])CAM[q]+=(CT[q]-CAM[q])*k;
+  S.tp={};
+  visible().forEach(id=>{const w=worlds[id];S.tp[id]=w.update(S.cur,dt,tm,env);w.render(CAM)});
+  if(S.mode!=="compare"){const o=S.mode==="smart"?"b":"s";worlds[o].update(S.cur,dt,tm,env)}
+  $("scrub").value=i;
+  if(document.body.classList.contains("simple")&&worlds.s.tasks){const tt=x=>({idle:"waiting for a call",to_bin:"driving to Bin "+(x.bin??"?"),collecting:"collecting from Bin "+(x.bin??"?"),to_landfill:"carrying waste to the landfill",queued:"waiting in line at the landfill",dumping:"emptying at the landfill"})[x.st]||x.st;
+    const th=worlds.s.tasks.map(x=>`<div class="tr"><i style="background:#${TCOL[x.k%TCOL.length].toString(16).padStart(6,"0")}"></i><b>Truck ${x.id}</b><span>${tt(x)}</span></div>`).join("");if(th!==S.lastTasks){S.lastTasks=th;$("tpl").innerHTML=th}}
+  const nar=narrate(i,fr),nk=nar.s+nar.b;if(nk!==S.lastNar){S.lastNar=nk;$("nS").innerHTML=nar.s;$("nB").innerHTML=nar.b;document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",+c.dataset.c===nar.chip))}
+  if(i!==S.lastIdx){S.lastIdx=i;scoreboard(i);chart(i);logPanel(i)}
+  hud(i);requestAnimationFrame(loop)}
+/* ---------------- controls ---------------- */
+const pause=()=>{S.playing=false;$("bPlay").textContent="Start"};
+$("bPlay").onclick=()=>{if(S.playing){S.playing=false;S.goal=Math.ceil(S.cur-1e-4);$("bPlay").textContent="Start"}else{if(S.cur>=S.N-1){S.cur=0;S.goal=0}S.playing=true;$("bPlay").textContent="Pause"}};
+$("bStep").onclick=()=>{pause();S.goal=Math.min(S.N-1,Math.floor(S.cur+1e-4)+1)};
+$("bBack").onclick=()=>{pause();S.goal=Math.max(0,Math.ceil(S.cur-1e-4)-1)};
+$("bReset").onclick=()=>{pause();S.cur=S.goal=0;S.lastIdx=-1};
+$("scrub").oninput=e=>{pause();S.cur=S.goal=+e.target.value};
+$("sBins").oninput=loadScenario;$("sTrucks").oninput=loadScenario;
+document.querySelectorAll("#spd button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x===b))});
+document.querySelectorAll("#stabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#stabs button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.t));S.lastIdx=-1});
+$("bHelp").onclick=()=>{$("intro").style.display="grid";pause()};
+function setSimple(on){S.cinema=on;document.body.classList.toggle("simple",on);$("bDetails").textContent=on?"Show details":"Back to simple";
+  document.querySelector(`#tabs button[data-m=${on?"smart":"compare"}]`).click();S.lastIdx=-1}
+$("bAbout").onclick=()=>{$("about").style.display="grid";pause()};$("aboutOk").onclick=()=>$("about").style.display="none";
+$("bDetails").onclick=()=>setSimple(!document.body.classList.contains("simple"));
+$("bGo").onclick=()=>{$("intro").style.display="none";S.cur=S.goal=0;S.playing=true;$("bPlay").textContent="Pause"};
+$("bFull").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+document.querySelectorAll("#pat button").forEach(b=>b.onclick=()=>{S.pattern=b.dataset.p;document.querySelectorAll("#pat button").forEach(x=>x.classList.toggle("on",x===b));loadScenario()});
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;document.body.classList.toggle("cmp",S.mode==="compare");document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  $("vB").style.display=S.mode==="smart"?"none":"block";$("vS").style.display=S.mode==="base"?"none":"block";S.lastIdx=-1;S.lastNar="";if(S.follow<0)setCam(-.7,.95,ovDist(),-3,3)});
+$("cOver").onclick=()=>{S.follow=-1;$("cFol").textContent="Follow truck";setCam(-.7,.95,ovDist(),-3,3)};
+$("cTop").onclick=()=>{S.follow=-1;$("cFol").textContent="Follow truck";setCam(0,1.5,ovDist()+8)};
+$("cFol").onclick=()=>{const nt=S.sc.s.trucks.length;S.follow=S.follow+1>=nt?-1:S.follow+1;
+  if(S.follow<0){$("cFol").textContent="Follow truck";setCam(-.7,.95,ovDist(),-3,3)}else{$("cFol").textContent="Following T"+S.sc.s.trucks[S.follow]+" (next)";CT.dist=17;CT.el=.6}};
+// orbit + zoom + hover
+let drag=null;
+$("views").addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY}});
+window.addEventListener("pointerup",()=>drag=null);
+window.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};
+  CT.az-=dx*.008;CT.el=clamp(CT.el+dy*.006,.15,1.5);if(S.follow<0){CAM.az=CT.az;CAM.el=CT.el}});
+$("views").addEventListener("wheel",e=>{e.preventDefault();CT.dist=clamp(CT.dist*(1+e.deltaY*.0012),10,110)},{passive:false});
+const rc=new THREE.Raycaster(),mv=new THREE.Vector2();
+["b","s"].forEach(id=>{const host=$(id==="b"?"vB":"vS"),tip=$(id==="b"?"tipB":"tipS");
+  host.addEventListener("mousemove",e=>{if(drag)return;const r=host.getBoundingClientRect(),w=worlds[id];mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));rc.setFromCamera(mv,w.cam);
+    const h=rc.intersectObjects(w.pick,false)[0];if(h&&h.object.userData.type){tip.innerHTML=w.tip(h.object.userData);tip.style.display="block";tip.style.left=Math.min(r.width-170,e.clientX-r.left+14)+"px";tip.style.top=(e.clientY-r.top+14)+"px"}else tip.style.display="none"});
+  host.addEventListener("mouseleave",()=>tip.style.display="none")});
+window.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&e.target.type!=="range")return;
+  if(e.code==="Space"){e.preventDefault();$("bPlay").click()}else if(e.code==="ArrowRight"){e.preventDefault();$("bStep").click()}else if(e.code==="ArrowLeft"){e.preventDefault();$("bBack").click()}else if(e.key==="r"||e.key==="R")$("bReset").click();else if(e.key==="f"||e.key==="F")$("bFull").click()});
+window.addEventListener("error",e=>{const b=$("err");b.style.display="block";b.textContent="Something went wrong: "+(e.message||e)});
+try{setup();setSimple(true);requestAnimationFrame(loop)}catch(e){const b=$("err");b.style.display="block";b.textContent="The 3D view could not start ("+e.message+"). Please use a recent Chrome or Edge with hardware acceleration on."}
+
+
+</script></body></html>

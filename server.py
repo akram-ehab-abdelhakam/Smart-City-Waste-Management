@@ -4,8 +4,8 @@ server.py
 Live API for the Smart City Waste Management simulation.
 
 It runs the *real* Mesa model (model.py / agents.py) in a background thread and
-exposes it over HTTP so the original ``city_simulation.html`` front-end can
-draw it in Chrome. The page contains no simulation logic any more: every
+exposes it over HTTP so ``city_simulation.html`` can draw it in the browser.
+The page contains no simulation logic: every
 position, bin level, auction, statistic and log line comes from this server.
 
 Only the Python standard library is used besides Mesa itself.
@@ -19,7 +19,8 @@ GET  /api/stream        Server-Sent Events: ``init`` once, then ``tick`` /
                         ``status`` events as the simulation advances
 POST /api/control       {"action": "play" | "pause" | "toggle" | "step" |
                                     "reset" | "newcity" | "speed" | "params",
-                         "speed": 2, "bins": 10, "trucks": 4, "seed": 7}
+                         "speed": 2, "bins": 10, "trucks": 6,
+                         "capacity": 300, "seed": 7}
 GET  /api/health        small liveness probe
 
 Run
@@ -53,6 +54,7 @@ from model import WasteManagementModel
 HERE = Path(__file__).resolve().parent
 TICK_MS = 650            # wall-clock length of one tick at 1x speed
 SPEEDS = (0.5, 1, 2, 4, 8)
+CAPACITIES = (100, 200, 300)   # truck sizes offered by the page
 HISTORY_MAX = 1500
 
 
@@ -62,9 +64,10 @@ HISTORY_MAX = 1500
 class LiveSimulation:
     """Owns the Mesa model, the play/pause state and the tick thread."""
 
-    def __init__(self, bins: int, trucks: int, seed: int) -> None:
+    def __init__(self, bins: int, trucks: int, seed: int, capacity: int = 100) -> None:
         self.lock = threading.RLock()
-        self.params = {"bins": bins, "trucks": trucks, "seed": seed}
+        self.params = {"bins": bins, "trucks": trucks, "seed": seed,
+                       "capacity": capacity}
         self.speed = 1.0
         self.running = False
         self.started = False
@@ -82,7 +85,8 @@ class LiveSimulation:
     def _build(self) -> None:
         p = self.params
         self.model = WasteManagementModel(
-            n_bins=p["bins"], n_trucks=p["trucks"], seed=p["seed"])
+            n_bins=p["bins"], n_trucks=p["trucks"], seed=p["seed"],
+            truck_capacity=p["capacity"])
         self.history = []
         self.version += 1
         self._record_history()
@@ -136,8 +140,13 @@ class LiveSimulation:
                          "served": lf.processed_trucks, "received": lf.total_waste_received},
             "plants": [{"id": r.uid, "processed": r.processed} for r in m.recycling_centers],
             "stats": {"collected": m.waste_collected, "dumped": m.waste_dumped,
-                      "recycled": m.waste_recycled, "contracts": m.contracts_awarded},
+                      "recycled": m.waste_recycled, "contracts": m.contracts_awarded,
+                      "overflow": m.waste_overflow},
             "lastAuction": m.last_auction,
+            # bins whose call is still open, the longest waiting first
+            "waiting": sorted(({"id": b.unique_id, "wait": b.waiting_time}
+                               for b in m.bins if b.needs_truck),
+                              key=lambda w: -w["wait"]),
         }
 
     def status(self) -> dict:
@@ -234,6 +243,9 @@ class LiveSimulation:
                     self.params["bins"] = max(1, min(20, int(body["bins"])))
                 if "trucks" in body:
                     self.params["trucks"] = max(1, min(10, int(body["trucks"])))
+                if "capacity" in body:
+                    wanted = int(body["capacity"])
+                    self.params["capacity"] = min(CAPACITIES, key=lambda c: abs(c - wanted))
                 if action == "newcity":
                     self.params["seed"] = int(body.get("seed") or random.randint(1, 99999))
                 elif "seed" in body:
@@ -377,8 +389,10 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--bins", type=int, default=10)
-    ap.add_argument("--trucks", type=int, default=4)
+    ap.add_argument("--trucks", type=int, default=6)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--capacity", type=int, default=100, choices=CAPACITIES,
+                    help="truck capacity in units (a bin holds 100)")
     ap.add_argument("--html", default=str(HERE / "city_simulation.html"))
     ap.add_argument("--no-browser", action="store_true", help="do not open Chrome")
     args = ap.parse_args()
@@ -386,7 +400,8 @@ def main() -> None:
     HTML_PATH = Path(args.html)
     if not HTML_PATH.exists():
         sys.exit(f"HTML file not found: {HTML_PATH}")
-    SIM = LiveSimulation(args.bins, args.trucks, args.seed)
+    SIM = LiveSimulation(max(1, min(20, args.bins)), max(1, min(10, args.trucks)),
+                         args.seed, args.capacity)
     httpd = Server((args.host, args.port), Handler)
     url = f"http://{args.host}:{args.port}/"
     print(f"Smart City Waste Management - live Mesa {mesa.__version__} backend")

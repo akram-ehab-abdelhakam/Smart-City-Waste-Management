@@ -141,6 +141,20 @@ Evaluated against a **Traditional Fixed-Route Baseline** (nearest-neighbor tour 
 
 > Lowering the bin calling threshold from `80%` to `60%` further reduces average full bins below fixed routes in **5 of 6** tested setups while still driving fewer cells overall.
 
+### Visual Benchmark Charts
+
+#### Smart MAS vs. Traditional Fixed Routes (Uneven Filling, 10 Seeds)
+![Smart vs Traditional Fixed Routes](results/compare.png)
+
+#### Fairness vs. Throughput — Waiting-Time Weight Tuning (`0.5` Chosen)
+![Waiting Time Weight Sweep](results/wait_weight.png)
+
+#### Fleet & City Scaling Sweeps
+![Fleet and Bin Sweeps](results/sweeps.png)
+
+#### Typical Single Run (`12` Bins, `4` Trucks, `200` Steps)
+![Typical Simulation Run](results/typical_run.png)
+
 ---
 
 ## Installation & Usage
@@ -151,12 +165,13 @@ Evaluated against a **Traditional Fixed-Route Baseline** (nearest-neighbor tour 
 ```bash
 git clone https://github.com/akram-ehab-abdelhakam/Smart-City-Waste-Management.git
 cd Smart-City-Waste-Management
-pip install "mesa>=2.4,<3" solara matplotlib pandas numpy pillow
+pip install -r requirements.txt
 ```
 
-*(Or `pip install -r requirements.txt` if present.)*
+### 1. Zero-Install 3D Side-by-Side Viewer (`Simulation.html`)
+Double-click **`Simulation.html`** in any modern browser — **no Python installation and no internet connection required**. Replays verified 3D WebGL runs (`three.js`) comparing the Smart Multi-Agent System side-by-side against Traditional Fixed Routes across multiple fleet sizes and fill patterns.
 
-### 1. Live Web Control Room (Recommended)
+### 2. Live Web Control Room (Recommended)
 Runs the real Mesa model in a background thread and streams live state, auctions, routes, KPIs, and charts to the browser over **Server-Sent Events (SSE)** using only the Python standard library:
 
 ```bash
@@ -170,14 +185,23 @@ Opens automatically at `http://127.0.0.1:8000/`. Customize parameters via CLI or
 python server.py --bins 12 --trucks 5 --capacity 300 --seed 3 --port 9000 --no-browser
 ```
 
-### 2. Step-by-Step Console Simulation
+### 3. Step-by-Step Console Simulation
 Prints human-readable negotiation rounds, pickups, and landfill queue operations:
 
 ```bash
 python run.py --steps 200 --bins 6 --trucks 3 --seed 42
 ```
 
-### 3. Solara Interactive Dashboard (Optional)
+### 4. Reproduce All Benchmarks & Integrity Checks
+```bash
+python compare.py          # Smart MAS vs. fixed routes across 10 setups x 10 seeds
+python experiments.py      # Fleet size, bin count, wait weight, threshold & capacity sweeps
+python typical_run.py      # Single-run trajectory and queue analysis
+python make_viewer.py      # Rebuild self-contained 3D Simulation.html
+python verify_numbers.py   # Bit-exact check of Simulation.html against fresh Mesa runs
+```
+
+### 5. Solara Interactive Dashboard (Optional)
 ```bash
 python -m solara run app.py
 ```
@@ -201,11 +225,19 @@ python -m solara run app.py
 | :--- | :--- |
 | `agents.py` | `SmartBinAgent`, `TruckAgent`, and `LandfillAgent` with FIPA CNP negotiation & FIFO social laws |
 | `model.py` | `WasteManagementModel`: `20x20` `MultiGrid`, road network, BFS routing, negotiation loop, `DataCollector` |
+| `baseline.py` | Traditional fixed-route nearest-neighbor baseline on identical seeded cities |
+| `compare.py` | Multi-seed benchmark comparing Smart MAS against Traditional Fixed Routes (`results/compare.*`) |
+| `experiments.py` | Parameter sweeps for fleet size, bin density, waiting-time weight, threshold, and truck capacity |
+| `typical_run.py` | Generates single-run cumulative waste, full-bin, and landfill-queue charts |
 | `server.py` | Zero-dependency multithreaded HTTP + SSE live backend for the web UI |
 | `city_simulation.html` | Real-time interactive HTML5 Canvas control room (map, live auction breakdown, fleet & charts) |
+| `Simulation.html` | Self-contained offline 3D WebGL viewer comparing Smart MAS and Fixed Routes side-by-side |
+| `make_viewer.py`, `viewer_template.html`, `three.min.js` | Builder pipeline for `Simulation.html` |
+| `verify_numbers.py` | Automated verification confirming `Simulation.html` matches live Mesa runs bit-for-bit |
 | `run_html.bat` | One-click Windows launcher for the live browser simulation |
 | `run.py` | Headless CLI runner with formatted event logging and summary statistics |
 | `app.py` | Alternative Solara + Matplotlib dashboard |
+| `results/` | Generated CSV benchmark tables and Matplotlib figures |
 
 ---
 

@@ -1,0 +1,6 @@
+mesa>=2.4,<3
+solara
+matplotlib
+pandas
+numpy
+pillow

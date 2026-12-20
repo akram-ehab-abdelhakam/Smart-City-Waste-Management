@@ -1,8 +1,6 @@
 """
 run.py
 ======
-Task 6 - Simulation & Console Logging
-
 Runs the smart-city waste-management model for a fixed number of ticks and
 prints the agent interactions in a readable, step-by-step log - no GUI
 required.
@@ -26,8 +24,8 @@ import argparse
 from model import WasteManagementModel
 
 
-def parse_args() -> argparse.Namespace:
-    """Read optional command-line settings (all have sensible defaults)."""
+def build_parser() -> argparse.ArgumentParser:
+    """Optional command-line settings (all have sensible defaults)."""
     parser = argparse.ArgumentParser(
         description="Smart City Waste Management - Mesa multi-agent simulation"
     )
@@ -37,7 +35,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--bins", type=int, default=6, help="number of smart bins")
     parser.add_argument("--trucks", type=int, default=3, help="number of trucks")
     parser.add_argument("--seed", type=int, default=42, help="random seed")
-    return parser.parse_args()
+    parser.add_argument("--threshold", type=float, default=0.8,
+                        help="fill level at which a bin calls (0.8 = 80%%)")
+    parser.add_argument("--capacity", type=int, default=100,
+                        help="truck capacity in units (a bin holds 100)")
+    return parser
 
 
 def print_header(args: argparse.Namespace) -> None:
@@ -46,7 +48,7 @@ def print_header(args: argparse.Namespace) -> None:
     print("Smart City Waste Management - Multi-Agent Simulation")
     print(
         f"Grid {args.width}x{args.height} | bins={args.bins} | "
-        f"trucks={args.trucks} | steps={args.steps} | seed={args.seed}"
+        f"trucks={args.trucks} (capacity {args.capacity}) | steps={args.steps} | seed={args.seed}"
     )
     print("=" * 64)
 
@@ -61,7 +63,8 @@ def print_summary(model: WasteManagementModel) -> None:
     print(f"Steps run          : {model.step_count}")
     print(f"Waste collected    : {model.waste_collected}")
     print(f"Waste dumped       : {model.waste_dumped}")
-    print(f"Waste still in trucks: {waste_in_trucks}")
+    print(f"Waste in trucks    : {waste_in_trucks}")
+    print(f"Overflow (lost)    : {model.waste_overflow}")
     print(f"Landfill services  : {model.landfill.processed_trucks}")
     print(f"Landfill queue     : {model.landfill.queue_length}")
 
@@ -82,15 +85,23 @@ def print_summary(model: WasteManagementModel) -> None:
 
 
 def main() -> None:
-    args = parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.steps < 0:
+        parser.error("--steps cannot be negative")
 
-    model = WasteManagementModel(
-        width=args.width,
-        height=args.height,
-        n_bins=args.bins,
-        n_trucks=args.trucks,
-        seed=args.seed,
-    )
+    try:
+        model = WasteManagementModel(
+            width=args.width,
+            height=args.height,
+            n_bins=args.bins,
+            n_trucks=args.trucks,
+            seed=args.seed,
+            threshold=args.threshold,
+            truck_capacity=args.capacity,
+        )
+    except ValueError as problem:          # e.g. more bins than road cells
+        parser.error(str(problem))
 
     print_header(args)
 
